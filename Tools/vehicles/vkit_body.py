@@ -161,6 +161,38 @@ def side_line(name, collection, mat, surf, pts, width=0.006, lift=0.0015):
     return obj
 
 
+def top_line(name, collection, mat, surf, pts, width=0.006, lift=0.0015):
+    """Dark shut-line strip draped over the top of the body through (x, y) points."""
+    bm = bmesh.new()
+    rows = []
+    for (x, y) in pts:
+        z = surf.top_z(x, y)
+        if z is not None:
+            rows.append(Vector((x, y, z + lift)))
+    for a, b in zip(rows, rows[1:]):
+        d = (b - a).normalized()
+        off = Vector((-d.y, d.x, 0)).normalized() * (width / 2)
+        bm.faces.new([bm.verts.new(a - off), bm.verts.new(a + off), bm.verts.new(b + off), bm.verts.new(b - off)])
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    obj = bpy.data.objects.new(name, me)
+    collection.objects.link(obj)
+    return obj
+
+
+def bonnet_lines(collection, mat, surf, y_rear, y_front, half):
+    """Bonnet (or boot lid) outline: rear edge across, plus both side edges."""
+    n = 24
+    across = [(-half + 2 * half * i / n, y_rear) for i in range(n + 1)]
+    out = [top_line("ShutLine", collection, mat, surf, across)]
+    for sx in (-1, 1):
+        side = [(sx * half, y_rear + (y_front - y_rear) * i / n) for i in range(n + 1)]
+        out.append(top_line("ShutLine", collection, mat, surf, side))
+    return out
+
+
 def make_lods(objects, parent, collection, ratios=(0.35, 0.1)):
     """Join `objects` into <parent>_LOD0 and create decimated LOD1/LOD2 siblings."""
     bpy.ops.object.select_all(action="DESELECT")
