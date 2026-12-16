@@ -317,12 +317,40 @@ def side_mirror(name, collection, mats, paint):
     return obj
 
 
-def number_plate(name, collection, mats, w=0.52, h=0.11):
+def number_plate(name, collection, mats, w=0.52, h=0.11, text="ICT 2741"):
+    """Islamabad-style white plate with raised black lettering. Faces +Y."""
     bm = bmesh.new()
     add_box(bm, Vector((0, 0, 0)), (w + 0.02, 0.008, h + 0.02), 1)
     add_box(bm, Vector((0, 0.005, 0)), (w, 0.003, h), 0)
     obj = new_object(name, bm, collection, [mats["plate"], mats["trim"]])
     bevel(obj, 0.003, 1)
+    if text:
+        curve = bpy.data.curves.new(name + "_text", "FONT")
+        curve.body = text
+        curve.size = h * 0.72
+        curve.extrude = 0.0008
+        curve.align_x, curve.align_y = "CENTER", "CENTER"
+        tmp = bpy.data.objects.new(name + "_text", curve)
+        collection.objects.link(tmp)
+        deps = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(tmp.evaluated_get(deps))
+        bpy.data.objects.remove(tmp, do_unlink=True)
+        bpy.data.curves.remove(curve)
+        xs = [v.co.x for v in me.vertices]
+        scale = min(1.0, (w * 0.86) / max(1e-4, max(xs) - min(xs)))
+        me.transform(Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
+                     @ Matrix.Scale(scale, 4))
+        me.transform(Matrix.Translation((0, 0.0075, 0)))
+        letters = bpy.data.objects.new(name + "_letters", me)
+        me.materials.append(mats["trim_gloss"])
+        collection.objects.link(letters)
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        letters.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        for m in list(obj.modifiers):
+            bpy.ops.object.modifier_apply(modifier=m.name)
+        bpy.ops.object.join()
     return obj
 
 
