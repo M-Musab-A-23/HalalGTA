@@ -28,6 +28,7 @@ def car_paint(name, rgb, metallic=0.55, flake=True):
     bsdf.inputs["Roughness"].default_value = 0.32
     bsdf.inputs["Coat Weight"].default_value = 1.0
     bsdf.inputs["Coat Roughness"].default_value = 0.03
+    mat.use_backface_culling = True      # matches the single-sided shading used in game
     if flake:
         noise = nodes.new("ShaderNodeTexNoise")
         noise.inputs["Scale"].default_value = 900.0
