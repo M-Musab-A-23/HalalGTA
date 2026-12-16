@@ -11,3 +11,5 @@
 *.blend1
 *.blend2
 /PROJECT_CONTEXT.md
+__pycache__/
+*.pyc
