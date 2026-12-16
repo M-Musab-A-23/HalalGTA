@@ -1,0 +1,13 @@
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Builds/
+/Verification/
+/.vs/
+*.csproj
+*.sln
+*.blend1
+*.blend2
+/PROJECT_CONTEXT.md
