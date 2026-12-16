@@ -154,9 +154,9 @@ for sx in (-1, 1):
     rbox("RearReflector", (sx * 0.5, ry - 0.093, 0.36), (0.12, 0.01, 0.03), mats["lens_red"], 0.006)
 
 # number plates (Islamabad-style white plates; text added as texture later)
-pf = P.number_plate("PlateFront", col, mats)
+pf = P.number_plate("PlateFront", col, mats, text="ICT 1987")
 pf.location = (0, fy + 0.095, 0.33)
-pr = P.number_plate("PlateRear", col, mats)
+pr = P.number_plate("PlateRear", col, mats, text="ICT 1987")
 pr.location = (0, (surf.end_y(0, 0.56, front=False) or -1.63) - 0.008, 0.56)
 pr.rotation_euler.z = math.pi
 parts += [pf, pr]
@@ -197,6 +197,8 @@ for x in (-0.36, 0.06):
 ex = P.exhaust_tip("Exhaust", col, mats, 0.022, 0.1)
 ex.location = (-0.42, ry - 0.02, 0.2)
 parts.append(ex)
+
+parts += B.bonnet_lines(col, mats["rubber_seal"], surf, 0.82, 1.6, 0.6)
 
 # ------------------------------------------------------------- interior (right-hand drive)
 for sx in (-1, 1):
