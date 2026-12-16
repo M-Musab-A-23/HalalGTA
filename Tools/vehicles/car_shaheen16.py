@@ -146,9 +146,9 @@ rbox("Badge", (0, gy + 0.014, 0.72), (0.11, 0.008, 0.06), mats["chrome"], 0.02)
 for sx in (-1, 1):
     x = sx * 0.6
     y = (surf.end_y(x, 0.695) or 2.2)
-    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.44, h=0.11, d=0.09, projector=True)
+    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.44, h=0.11, d=0.06, projector=True)
     for o in (u, l):
-        o.location = (x, y - 0.045, 0.695)
+        o.location = (x, y - 0.07, 0.695)
         o.rotation_euler.z = sx * math.radians(-8)
     parts += [u, l]
     x = sx * 0.6
@@ -162,9 +162,9 @@ fy, ry = 2.36, -2.37
 rbox("BootChrome", (0, (surf.end_y(0, 0.9, front=False) or -2.29) - 0.006, 0.9), (0.62, 0.012, 0.03), mats["chrome"], 0.008)
 
 # number plates (Islamabad-style white plates; text added as texture later)
-pf = P.number_plate("PlateFront", col, mats)
+pf = P.number_plate("PlateFront", col, mats, text="ICT 7016")
 pf.location = (0, 2.385, 0.56)
-pr = P.number_plate("PlateRear", col, mats)
+pr = P.number_plate("PlateRear", col, mats, text="ICT 7016")
 pr.location = (0, (surf.end_y(0, 0.80, front=False) or -2.3) - 0.008, 0.80)
 pr.rotation_euler.z = math.pi
 parts += [pf, pr]
@@ -207,6 +207,9 @@ for x in (-0.36, 0.06):
 ex = P.exhaust_tip("Exhaust", col, mats, 0.024, 0.1)
 ex.location = (-0.5, -2.34, 0.3)
 parts.append(ex)
+
+parts += B.bonnet_lines(col, mats["rubber_seal"], surf, 1.15, 2.22, 0.76)
+parts += B.bonnet_lines(col, mats["rubber_seal"], surf, -1.74, -2.24, 0.72)
 
 # ------------------------------------------------------------- interior (right-hand drive)
 for sx in (-1, 1):
