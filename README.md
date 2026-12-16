@@ -1,32 +1,56 @@
-# Margalla Drive
+# HalalGTA
 
-Drive the original Kestrel S1 through Cedar Sector, a fictional Islamabad-inspired neighborhood with a 5-by-5 street grid, flat-roofed homes, market arcades, green spaces, and a Margalla-style ridgeline. The district is open to explore from the moment you start.
+An open-world 3D driving game set in a real-scale **Islamabad**, built with **Unity** and **Blender**.
 
-The courier job takes you from Cedar Nursery to Hillview Garden with a load of seedlings. The amber map marker shows the next stop. From the starting bay, drive straight north to the nursery. After pickup, continue north to the next intersection, turn right, and follow that road to the garden. Stop in each marked bay and press **E**. Once you deliver, **Tab** readies another trip. The game focuses on peaceful driving, gardening, and neighborhood service. The soundtrack consists of vehicle audio.
+HalalGTA takes everything players love about classic open-world games (free roam, cars, missions, a living city) and reimagines every action in a halal way. No crime, no violence, no gambling: just driving, earning, helping people and exploring the capital.
 
-## Play on Windows
+> Status: early development. Builds will be published in Releases once the first playable city slice is ready.
 
-Share the single file `Builds/Portable/MargallaDrive.exe`. Double-click it on Windows x64 to play. The launcher unpacks the bundled Unity player into a temporary folder and removes it after normal exit. Repackage a new Windows build with `powershell -ExecutionPolicy Bypass -File Tools/PackagePortable.ps1`.
+## The idea
 
-| Key | Action |
+| Classic open-world | HalalGTA |
 | --- | --- |
-| W / S or ↑ / ↓ | Accelerate, brake into reverse |
-| A / D or ← / → | Steer |
-| Space | Brake |
-| E | Collect or deliver when parked at the active bay |
-| M | View sector map |
-| V | Switch chase and bonnet cameras |
-| R | Recover to the starting bay |
-| N | Toggle vehicle sound |
-| Esc | Pause |
-| Tab | Start another job after delivery |
+| Stealing cars | Rent, buy or borrow a car with permission |
+| Weapons and shootouts | Tools: first-aid kit, repair kit, camera |
+| Heists | Rescue operations and charity drives |
+| Gang missions | Community and volunteer jobs |
+| Police chases | Ambulance runs and returning lost property |
+| Wanted level | Trust rating that drops with reckless driving |
+| Stolen money | Earned wages, with zakat and sadaqah |
+| Clubs and casinos | Chai dhabas, food streets and parks |
+| Hitting pedestrians | Pedestrians always get clear, and you lose trust |
+| "Wasted" | "Take a breather", then continue |
 
-## Source and rebuild
+## Planned features
 
-- Open this folder as a Unity **6000.3.24f1** project. The playable scene is `Assets/Scenes/CedarSector.unity`.
-- Open `Blender/MargallaDrive.blend` in Blender **4.5 LTS**. The original vehicle, tree, and pavilion are in separate collections. The exported FBX models are in `Assets/Art`.
-- In Unity use **Margalla Drive → Build Windows x64** to regenerate the district and player. The scene generator overwrites the generated scene, so use a separate scene for manual layout changes you want to keep.
-- Run `powershell -ExecutionPolicy Bypass -File Tools/BuildAndTest.ps1` to build and test using the signed-in Unity CLI. Add `-SkipBuild` to test the existing executable. The smoke test drives through the courier route using the live vehicle physics and records its results and screenshots in `Verification`.
-- To regenerate the original Blender models from the script, run Blender in background mode with `--python Tools/make_art.py -- D:/HalalGTA`.
+- **Islamabad map** built from real street data: sectors, Blue Area, Margalla Hills and major roads
+- **Landmarks** modelled in detail, including Faisal Masjid and the Pakistan Monument
+- **Realistic Pakistani-style vehicles**: hatchbacks, sedans, SUVs, pickups, rickshaws, motorbikes and buses, with fictional brand names
+- **Living traffic** that follows lanes and signals, plus pedestrians
+- **Missions**: deliveries, ambulance runs, rescues and community work
+- **Trust and earnings** systems, polite NPC dialogue and prayer-time reminders
+- Optimised to run on modest laptops (8 GB RAM, entry-level GPU)
 
-This release covers one neighborhood, one drivable vehicle, and a repeatable two-stop delivery.
+## Built with
+
+- Unity 6 (6000.3 LTS)
+- Blender 5
+- OpenStreetMap data for the road network
+
+## Roadmap
+
+1. First real city slice (F-6, F-7, Blue Area) and performance check
+2. Vehicle lineup, modelled in Blender
+3. Traffic and pedestrian AI
+4. On-foot character, entering and exiting vehicles
+5. Halal systems: trust, earnings, sadaqah, prayer reminders
+6. Missions, main menu, saving and settings
+7. Expanding across the city
+
+## Disclaimer
+
+HalalGTA is an independent fan project. It is not affiliated with Rockstar Games or Take-Two Interactive. All vehicle brands and names in the game are fictional.
+
+## Author
+
+**Muhammad Musab Abdullah** ([@M-Musab-A-23](https://github.com/M-Musab-A-23))
