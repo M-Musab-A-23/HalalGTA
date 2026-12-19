@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/CedarSector.unity
     guid: 33376d6606b70aa47979ed9229b2c801
+  - enabled: 1
+    path: Assets/Scenes/VehicleTestTrack.unity
+    guid: ac217b1c874af874da741ab5a7fd40c1
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
