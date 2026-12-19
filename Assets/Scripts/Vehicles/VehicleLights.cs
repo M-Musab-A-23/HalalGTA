@@ -31,7 +31,6 @@ public class VehicleLights : MonoBehaviour
         car = GetComponent<CarController>();
         foreach (var r in GetComponentsInChildren<Renderer>())
         {
-            if (r is ParticleSystemRenderer) continue;
             foreach (var m in r.materials)
             {
                 string n = m.name;
