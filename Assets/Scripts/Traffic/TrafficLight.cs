@@ -17,6 +17,20 @@ public class TrafficLight : MonoBehaviour
 
     public float Cycle => greenSeconds + amberSeconds + redSeconds;
     public Phase Current { get; private set; }
+    /// <summary>Clock time of the last tick.</summary>
+    public float Clock { get; private set; }
+
+    /// <summary>Seconds until the current phase ends, at the last tick.</summary>
+    public float SecondsLeftInPhase
+    {
+        get
+        {
+            float t = Mathf.Repeat(Clock + offset, Cycle);
+            if (t < greenSeconds) return greenSeconds - t;
+            if (t < greenSeconds + amberSeconds) return greenSeconds + amberSeconds - t;
+            return Cycle - t;
+        }
+    }
     /// <summary>Amber counts as stop: drivers are expected to wait rather than rush it.</summary>
     public bool IsGo => Current == Phase.Green;
 
@@ -32,6 +46,7 @@ public class TrafficLight : MonoBehaviour
     /// <summary>Sets the phase for the given clock time and lights the lamps; editor tests drive it directly.</summary>
     public void Tick(float time)
     {
+        Clock = time;
         Current = PhaseAt(time);
         Glow(redLamp, Color.red, Current == Phase.Red);
         Glow(amberLamp, new Color(1f, 0.55f, 0f), Current == Phase.Amber);
