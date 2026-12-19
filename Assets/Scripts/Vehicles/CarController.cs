@@ -37,6 +37,10 @@ public class CarController : MonoBehaviour
     public Rigidbody Body => body ? body : body = GetComponent<Rigidbody>();
     public float SpeedKmh => Body.linearVelocity.magnitude * 3.6f;
     public float ForwardSpeed => Vector3.Dot(Body.linearVelocity, transform.forward);
+    /// <summary>True while the driver is slowing the car (brake pedal, or holding back while still rolling forward).</summary>
+    public bool IsBraking => brake > 0.05f || (throttle < -0.05f && ForwardSpeed > 1f) || (throttle > 0.05f && ForwardSpeed < -1f);
+    /// <summary>True while the car is in reverse.</summary>
+    public bool IsReversing => throttle < -0.05f && ForwardSpeed < 0.5f;
 
     void Awake() => Prepare();
 
