@@ -82,9 +82,9 @@ public class TrafficAgent : MonoBehaviour
 
     float GapSpeed()
     {
-        Vector3 origin = transform.position + Vector3.up * 0.6f + transform.forward * 2.6f;
+        Vector3 origin = transform.position + Vector3.up * 1.0f + transform.forward * 3.0f;
         float look = Mathf.Max(minGap, car.SpeedKmh / 3.6f * headwaySeconds) + 15f;
-        if (!Physics.SphereCast(origin, 0.8f, transform.forward, out var hit, look)) return float.MaxValue;
+        if (!Physics.SphereCast(origin, 0.7f, transform.forward, out var hit, look)) return float.MaxValue;
         if (hit.rigidbody == car.Body) return float.MaxValue;
         return StopSpeed(hit.distance - minGap);
     }
