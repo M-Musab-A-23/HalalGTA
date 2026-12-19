@@ -331,6 +331,7 @@ GameObject:
   - component: {fileID: 228298346484002387}
   - component: {fileID: 3182119920800885081}
   - component: {fileID: 276527720119899168}
+  - component: {fileID: 6633671920016409233}
   m_Layer: 0
   m_Name: Mehrbaan800
   m_TagString: Untagged
@@ -444,6 +445,23 @@ MonoBehaviour:
   throttle: 0
   steer: 0
   brake: 0
+  handbrake: 0
+--- !u!114 &6633671920016409233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8102469067878083278}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6aabfd44a0584e41995dac5ebf5aaf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VehicleLights
+  headlights: 0
+  indicator: 0
+  blinkHz: 1.4
+  headlightRange: 45
 --- !u!1001 &1734322099792822211
 PrefabInstance:
   m_ObjectHideFlags: 0
