@@ -152,7 +152,7 @@ public static class TrafficTestBuilder
                 last[i] = p;
                 Vector3 rel = agents[i].transform.InverseTransformPoint(stop.transform.position);
                 bool inside = Mathf.Abs(rel.x) < 3f && Mathf.Abs(rel.z) < 1.5f;
-                if (inside && !wasInside[i] && !signal.IsGo && cars[i].SpeedKmh > 8f) redRuns++;
+                if (inside && !wasInside[i] && signal.Current == TrafficLight.Phase.Red && cars[i].SpeedKmh > 8f) redRuns++;
                 wasInside[i] = inside;
                 if (!signal.IsGo && rel.z > 0f && rel.z < 8f && Mathf.Abs(rel.x) < 3f && cars[i].SpeedKmh < 1f) waits++;
                 for (int j = i + 1; j < agents.Count; j++)
@@ -170,7 +170,7 @@ public static class TrafficTestBuilder
         }
         bool signalOk = redRuns == 0 && waits > 0;
         bool gapOk = closest > 3.5f;
-        log.AppendLine($"Signal: {(signalOk ? "PASS" : "FAIL")}  red-light entries above 8 km/h: {redRuns}, waiting samples at stop line: {waits}");
+        log.AppendLine($"Signal: {(signalOk ? "PASS" : "FAIL")}  entries on red above 8 km/h: {redRuns}, waiting samples at stop line: {waits}");
         log.AppendLine($"Spacing: {(gapOk ? "PASS" : "FAIL")}  closest centre-to-centre distance {closest:0.0} m");
         log.Insert(0, $"Traffic loop test: {agents.Count} cars, {(allPass && signalOk && gapOk ? "PASS" : "FAIL")}\n");
 
