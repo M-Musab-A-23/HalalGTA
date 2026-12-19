@@ -22,8 +22,12 @@ public class TrafficAgent : MonoBehaviour
 
     public float DesiredSpeedKmh { get; private set; }
 
-    void Awake()
+    void Awake() => Init();
+
+    /// <summary>Wires the agent to its car; runs on Awake, or lazily when stepped from editor tests.</summary>
+    public void Init()
     {
+        if (car) return;
         car = GetComponent<CarController>();
         lights = GetComponent<VehicleLights>();
         car.playerControlled = false;
@@ -35,6 +39,7 @@ public class TrafficAgent : MonoBehaviour
     /// <summary>One decision step; public so editor tests can run it.</summary>
     public void Drive()
     {
+        if (!car) Init();
         if (!target) { car.throttle = 0f; car.brake = 1f; return; }
 
         Vector3 pos = transform.position;
