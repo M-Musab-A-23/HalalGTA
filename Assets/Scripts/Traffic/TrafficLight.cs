@@ -40,7 +40,7 @@ public class TrafficLight : MonoBehaviour
 
     static void Glow(Renderer r, Color c, bool on)
     {
-        if (!r) return;
+        if (!r || !Application.isPlaying) return;   // edit mode would leak material copies into the scene
         var m = r.material;
         m.EnableKeyword("_EMISSION");
         m.SetColor("_EmissionColor", on ? c * 4f : Color.black);
