@@ -27,9 +27,12 @@ public class TrafficLight : MonoBehaviour
         return t < greenSeconds + amberSeconds ? Phase.Amber : Phase.Red;
     }
 
-    void Update()
+    void Update() => Tick(Time.time);
+
+    /// <summary>Sets the phase for the given clock time and lights the lamps; editor tests drive it directly.</summary>
+    public void Tick(float time)
     {
-        Current = PhaseAt(Time.time);
+        Current = PhaseAt(time);
         Glow(redLamp, Color.red, Current == Phase.Red);
         Glow(amberLamp, new Color(1f, 0.55f, 0f), Current == Phase.Amber);
         Glow(greenLamp, Color.green, Current == Phase.Green);
