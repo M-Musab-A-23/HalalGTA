@@ -70,7 +70,9 @@ public class TrafficAgent : MonoBehaviour
         {
             float v = car.SpeedKmh / 3.6f, room = Mathf.Max(0.1f, distance - 2f);
             bool amber = target.signal.Current == TrafficLight.Phase.Amber;
-            if (amber && v * v / (2f * room) > amberBrakeLimit) committed = target;   // too close: clear the junction
+            bool cannotStop = v * v / (2f * room) > amberBrakeLimit;
+            bool clearsInTime = room / Mathf.Max(v, 0.1f) < target.signal.SecondsLeftInPhase;
+            if (amber && cannotStop && clearsInTime) committed = target;   // too close to stop: clear the junction
             else speed = Mathf.Min(speed, StopSpeed(distance - 2f));
         }
         speed = Mathf.Min(speed, GapSpeed());
