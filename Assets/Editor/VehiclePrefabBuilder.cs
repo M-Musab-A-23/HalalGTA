@@ -20,6 +20,7 @@ public static class VehiclePrefabBuilder
     {
         { "Mehrbaan800", "Kohsar Mehrbaan 800" }, { "Sitara660", "Kohsar Sitara 660" },
         { "Shaheen16", "Kohsar Shaheen 1.6" }, { "Kohistan", "Kohsar Kohistan" },
+        { "Pothohar", "Kohsar Pothohar Double Cab" }, { "Dhoke", "Mehran Motors Dhoke" },
     };
 
     [MenuItem("Margalla Drive/Vehicles/Build Vehicle Prefabs")]
