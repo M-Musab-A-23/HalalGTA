@@ -1,0 +1,45 @@
+using UnityEngine;
+
+/// <summary>
+/// Fixed-time signal: green, amber, then red, offset so crossing roads alternate.
+/// Optional lamp renderers glow in the active colour.
+/// </summary>
+public class TrafficLight : MonoBehaviour
+{
+    public enum Phase { Green, Amber, Red }
+
+    public float greenSeconds = 14f;
+    public float amberSeconds = 3f;
+    public float redSeconds = 17f;
+    [Tooltip("Seconds added to the clock, so signals at one junction can run out of step.")]
+    public float offset;
+    public Renderer redLamp, amberLamp, greenLamp;
+
+    public float Cycle => greenSeconds + amberSeconds + redSeconds;
+    public Phase Current { get; private set; }
+    /// <summary>Amber counts as stop: drivers are expected to wait rather than rush it.</summary>
+    public bool IsGo => Current == Phase.Green;
+
+    public Phase PhaseAt(float time)
+    {
+        float t = Mathf.Repeat(time + offset, Cycle);
+        if (t < greenSeconds) return Phase.Green;
+        return t < greenSeconds + amberSeconds ? Phase.Amber : Phase.Red;
+    }
+
+    void Update()
+    {
+        Current = PhaseAt(Time.time);
+        Glow(redLamp, Color.red, Current == Phase.Red);
+        Glow(amberLamp, new Color(1f, 0.55f, 0f), Current == Phase.Amber);
+        Glow(greenLamp, Color.green, Current == Phase.Green);
+    }
+
+    static void Glow(Renderer r, Color c, bool on)
+    {
+        if (!r) return;
+        var m = r.material;
+        m.EnableKeyword("_EMISSION");
+        m.SetColor("_EmissionColor", on ? c * 4f : Color.black);
+    }
+}
