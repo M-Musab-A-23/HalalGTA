@@ -19,6 +19,10 @@ public class TrafficAgent : MonoBehaviour
     VehicleLights lights;
     System.Random rng;
     LaneNode previous;
+    LaneNode committed;   // stop line the car was already too close to stop for when the signal changed
+
+    [Tooltip("Hardest braking (m/s²) a driver will use for an amber light before choosing to continue.")]
+    public float amberBrakeLimit = 5f;
 
     public float DesiredSpeedKmh { get; private set; }
 
@@ -45,9 +49,10 @@ public class TrafficAgent : MonoBehaviour
         Vector3 pos = transform.position;
         Vector3 toTarget = target.transform.position - pos;
         toTarget.y = 0f;
-        if (toTarget.magnitude < arriveRadius && !target.MustStop)
+        if (toTarget.magnitude < arriveRadius && (!target.MustStop || committed == target))
         {
             previous = target;
+            committed = null;
             target = target.PickNext(rng);
             if (!target) return;
             toTarget = target.transform.position - pos;
@@ -61,7 +66,13 @@ public class TrafficAgent : MonoBehaviour
         float limit = previous ? previous.speedLimitKmh : target.speedLimitKmh;
         float speed = limit * Mathf.Lerp(1f, 0.45f, Mathf.Abs(car.steer));
         float distance = toTarget.magnitude;
-        if (target.MustStop) speed = Mathf.Min(speed, StopSpeed(distance - 2f));
+        if (target.MustStop && committed != target)
+        {
+            float v = car.SpeedKmh / 3.6f, room = Mathf.Max(0.1f, distance - 2f);
+            bool amber = target.signal.Current == TrafficLight.Phase.Amber;
+            if (amber && v * v / (2f * room) > amberBrakeLimit) committed = target;   // too close: clear the junction
+            else speed = Mathf.Min(speed, StopSpeed(distance - 2f));
+        }
         speed = Mathf.Min(speed, GapSpeed());
         DesiredSpeedKmh = speed;
 
