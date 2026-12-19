@@ -31,6 +31,8 @@ public class CarController : MonoBehaviour
     [Range(-1, 1)] public float throttle;
     [Range(-1, 1)] public float steer;
     [Range(0, 1)] public float brake;
+    [Tooltip("Rear-axle parking brake, held with Left Shift.")]
+    [Range(0, 1)] public float handbrake;
 
     Rigidbody body;
 
@@ -61,6 +63,7 @@ public class CarController : MonoBehaviour
         throttle = Input.GetAxis("Vertical");
         steer = Input.GetAxis("Horizontal");
         brake = Input.GetKey(KeyCode.Space) ? 1f : 0f;
+        handbrake = Input.GetKey(KeyCode.LeftShift) ? 1f : 0f;
     }
 
     void FixedUpdate() => Step();
@@ -74,7 +77,7 @@ public class CarController : MonoBehaviour
         float limiter = Mathf.Clamp01(1f - SpeedKmh / topSpeedKmh);
         float steerAngle = maxSteerAngle * steer * Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(SpeedKmh / 120f));
         Apply(front, t * limiter, b, steerAngle);
-        Apply(rear, t * limiter, b * 0.6f, 0f);
+        Apply(rear, t * limiter * (1f - handbrake), Mathf.Max(b * 0.6f, handbrake * 1.5f), 0f);
     }
 
     void Apply(Axle a, float t, float b, float angle)
