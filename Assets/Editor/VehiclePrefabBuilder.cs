@@ -23,6 +23,9 @@ public static class VehiclePrefabBuilder
         { "Pothohar", "Kohsar Pothohar Double Cab" }, { "Dhoke", "Mehran Motors Dhoke" },
     };
 
+    /// <summary>Models whose real-world counterparts drive the rear axle.</summary>
+    static readonly HashSet<string> RearDriven = new HashSet<string> { "Pothohar", "Dhoke" };
+
     [MenuItem("Margalla Drive/Vehicles/Build Vehicle Prefabs")]
     public static void BuildAll()
     {
@@ -148,11 +151,16 @@ public static class VehiclePrefabBuilder
         car.front.left = Make(fl, "FL"); car.front.right = Make(fr, "FR");
         car.rear.left = Make(rl, "RL"); car.rear.right = Make(rr, "RR");
         car.front.leftMesh = fl; car.front.rightMesh = fr; car.rear.leftMesh = rl; car.rear.rightMesh = rr;
-        car.front.steer = car.front.drive = true;
+        car.front.steer = true;
+        bool rearDrive = RearDriven.Contains(name);
+        car.front.drive = !rearDrive;
+        car.rear.drive = rearDrive;
+        if (name == "Dhoke") car.topSpeedKmh = 110f;
+        if (name == "Pothohar") { car.motorTorque = rb.mass * 1.3f; car.topSpeedKmh = 170f; }
 
         string path = $"{PrefabRoot}/{name}.prefab";
         report.AppendLine($"{name}: prefab {path}, flipped={flipped}, length={length:0.00} m, width={body.size.x:0.00} m, " +
-                          $"height={body.size.y:0.00} m, wheel radius={radius:0.000} m, mass={rb.mass} kg");
+                          $"height={body.size.y:0.00} m, wheel radius={radius:0.000} m, mass={rb.mass} kg, drive={(rearDrive ? "RWD" : "FWD")}");
         PrefabUtility.SaveAsPrefabAsset(root, path);
         Object.DestroyImmediate(root);
     }
