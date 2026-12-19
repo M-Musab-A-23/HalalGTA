@@ -158,6 +158,8 @@ public static class VehiclePrefabBuilder
         if (name == "Dhoke") car.topSpeedKmh = 110f;
         if (name == "Pothohar") { car.motorTorque = rb.mass * 1.3f; car.topSpeedKmh = 170f; }
 
+        root.AddComponent<VehicleLights>();
+
         string path = $"{PrefabRoot}/{name}.prefab";
         report.AppendLine($"{name}: prefab {path}, flipped={flipped}, length={length:0.00} m, width={body.size.x:0.00} m, " +
                           $"height={body.size.y:0.00} m, wheel radius={radius:0.000} m, mass={rb.mass} kg, drive={(rearDrive ? "RWD" : "FWD")}");
