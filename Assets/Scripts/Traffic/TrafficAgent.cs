@@ -14,11 +14,18 @@ public class TrafficAgent : MonoBehaviour
     public float headwaySeconds = 1.8f;
     public float minGap = 5f;
     public int seed;
+    [Tooltip("Buses: choose only branches that stay on main roads.")]
+    public bool mainRoadsOnly;
+
+    /// <summary>How much further the nose reaches ahead of the centre than a car's (0 for cars).</summary>
+    float noseExtra;
 
     CarController car;
     VehicleLights lights;
     System.Random rng;
+    static readonly RaycastHit[] gapHits = new RaycastHit[16];
     LaneNode previous;
+    LaneNode planned;     // branch already chosen for after the current target
     LaneNode committed;   // stop line the car was already too close to stop for when the signal changed
 
     [Tooltip("Hardest braking (m/s²) a driver will use for an amber light before choosing to continue.")]
@@ -35,6 +42,9 @@ public class TrafficAgent : MonoBehaviour
         car = GetComponent<CarController>();
         lights = GetComponent<VehicleLights>();
         car.playerControlled = false;
+        var box = GetComponent<BoxCollider>();
+        float nose = box ? box.center.z + box.size.z * 0.5f : 0f;
+        noseExtra = nose > 3f ? nose - 2f : 0f;           // cars stop with the centre 2 m short of the line
         rng = new System.Random(seed == 0 ? GetInstanceID() : seed);
     }
 
@@ -51,9 +61,11 @@ public class TrafficAgent : MonoBehaviour
         toTarget.y = 0f;
         if (toTarget.magnitude < arriveRadius && (!target.MustStop || committed == target))
         {
+            var after = Planned();
             previous = target;
             committed = null;
-            target = target.PickNext(rng);
+            target = after;
+            planned = null;
             if (!target) return;
             toTarget = target.transform.position - pos;
             toTarget.y = 0f;
@@ -66,14 +78,24 @@ public class TrafficAgent : MonoBehaviour
         float limit = previous ? previous.speedLimitKmh : target.speedLimitKmh;
         float speed = limit * Mathf.Lerp(1f, 0.45f, Mathf.Abs(car.steer));
         float distance = toTarget.magnitude;
+
+        // Slow down before a sharp bend at the next node, not only once already steering hard:
+        // the safe speed for the turn, plus what can still be shed over the distance left (~3 m/s²).
+        float bend = Mathf.Abs(TurnAhead());
+        if (bend > 25f)
+        {
+            float turnKmh = Mathf.Lerp(35f, 12f, Mathf.InverseLerp(25f, 150f, bend));
+            float reachable = Mathf.Sqrt(turnKmh / 3.6f * (turnKmh / 3.6f) + 2f * 3f * Mathf.Max(0f, distance - 2f)) * 3.6f;
+            speed = Mathf.Min(speed, reachable);
+        }
         if (target.MustStop && committed != target)
         {
-            float v = car.SpeedKmh / 3.6f, room = Mathf.Max(0.1f, distance - 2f);
+            float v = car.SpeedKmh / 3.6f, room = Mathf.Max(0.1f, distance - 2f - noseExtra);
             bool amber = target.signal.Current == TrafficLight.Phase.Amber;
             bool cannotStop = v * v / (2f * room) > amberBrakeLimit;
             bool clearsInTime = room / Mathf.Max(v, 0.1f) < target.signal.SecondsLeftInPhase;
             if (amber && cannotStop && clearsInTime) committed = target;   // too close to stop: clear the junction
-            else speed = Mathf.Min(speed, StopSpeed(distance - 2f));
+            else speed = Mathf.Min(speed, StopSpeed(distance - 2f - noseExtra));
         }
         speed = Mathf.Min(speed, GapSpeed());
         DesiredSpeedKmh = speed;
@@ -95,17 +117,42 @@ public class TrafficAgent : MonoBehaviour
 
     float GapSpeed()
     {
-        Vector3 origin = transform.position + Vector3.up * 1.0f + transform.forward * 3.0f;
-        float look = Mathf.Max(minGap, car.SpeedKmh / 3.6f * headwaySeconds) + 15f;
-        if (!Physics.SphereCast(origin, 0.7f, transform.forward, out var hit, look)) return float.MaxValue;
-        if (hit.rigidbody == car.Body) return float.MaxValue;
-        return StopSpeed(hit.distance - minGap);
+        // Cast from just behind the front bumper: starting 3 m ahead missed a car crossing right in
+        // front, and both cars ended up wedged together. A cast ignores colliders it starts inside,
+        // so take every hit and keep the nearest other vehicle (own wheels/body are skipped).
+        const float start = 1.5f, legacy = 3.0f;   // gaps are still measured from the old 3 m point
+        Vector3 origin = transform.position + Vector3.up * 1.0f + transform.forward * start;
+        float look = Mathf.Max(minGap, car.SpeedKmh / 3.6f * headwaySeconds) + 15f + (legacy - start) + noseExtra;
+        // 1.1 m radius covers the car's full width plus a margin: at 0.7 m a person on a crossing
+        // beside the front corner went unseen (test near miss, 1.4 m to the side at 15 km/h).
+        // Cars in the next lane (3-4 m away) are still outside it.
+        int n = Physics.SphereCastNonAlloc(origin, 1.1f, transform.forward, gapHits, look);
+        float nearest = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            var hit = gapHits[i];
+            // Only other vehicles count. Reacting to static scenery (a wall, the road rising ahead)
+            // made a car that had drifted against a building wait there forever, as if queuing.
+            if (hit.rigidbody == null || hit.rigidbody == car.Body) continue;
+            nearest = Mathf.Min(nearest, hit.distance);
+        }
+        if (nearest == float.MaxValue) return float.MaxValue;
+        return StopSpeed(nearest - (legacy - start) - minGap - noseExtra);
+    }
+
+    /// <summary>The branch the car will take after its current target, chosen once in advance so
+    /// that braking for the bend and the indicators match the turn actually taken.</summary>
+    LaneNode Planned()
+    {
+        if (!target) return null;
+        if (!planned || !target.next.Contains(planned)) planned = target.PickNext(rng, mainRoadsOnly);
+        return planned;
     }
 
     float TurnAhead()
     {
         if (!target || target.next.Count == 0) return 0f;
-        var after = target.next[0];
+        var after = Planned();
         if (!after) return 0f;
         Vector3 a = target.transform.position - transform.position;
         Vector3 b = after.transform.position - target.transform.position;
