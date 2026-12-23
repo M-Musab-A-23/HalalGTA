@@ -139,8 +139,11 @@ def rbox(name, center, size, mat, bev=0.02, seg=3):
 
 # ------------------------------------------------------------- gutters, slider rail, roof
 for sx in (-1, 1):
-    gx = (surf_cab.side_x(0.0, 1.74, sx) or sx * 0.66)
-    rbox("RainGutter", (gx + sx * 0.004, -0.1, 1.74), (0.016, 2.9, 0.016), mats["trim"], 0.005)
+    # Gutter follows the cab side (it narrows towards the front), sunk 6 mm so it never floats.
+    ys = [-1.55 + i * (2.9 / 28) for i in range(29)]
+    g = B.rail_along_side("RainGutter", col, mats["trim"], surf_cab, ys, 1.74, sx, size=0.016, sink=0.006)
+    if g is not None:
+        parts.append(g)
     rx = (surf.side_x(-0.6, 0.62, sx) or sx * 0.7)
     rbox("SliderRail", (rx + sx * 0.008, -0.62, 0.62), (0.016, 0.36, 0.025), mats["trim"], 0.006)
     rbox("RubStrip", (rx + sx * 0.012, 0.15, 0.55), (0.02, 1.4, 0.04), mats["trim"], 0.01)
@@ -161,11 +164,15 @@ rbox("Badge", (0, gy + 0.02, 0.8), (0.1, 0.008, 0.05), mats["chrome"], 0.02)
 cy = surf_cab.end_y(0, 1.02) or 1.62
 rbox("CowlVent", (0, cy - 0.01, 1.0), (1.1, 0.04, 0.03), mats["trim"], 0.008)
 for sx in (-1, 1):
+    # Was set 15 mm into the nose, which buried the lens; fit it flush instead.
     x = sx * 0.5
-    y = (surf.end_y(x, 0.8) or 1.62)
-    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.26, h=0.14, d=0.06, projector=False)
+    y, rx, rz = B.fit_front_lamp(surf, x, 0.8, 0.26, 0.14, sx)
+    y = y if y is not None else 1.62
+    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.26, h=0.14, d=0.08, projector=False)
     for o in (u, l):
-        o.location = (x, y - 0.015, 0.8)
+        o.location = (x, y, 0.8)
+        o.rotation_euler.x = rx
+        o.rotation_euler.z = rz
     parts += [u, l]
     rbox("Indicator", (sx * 0.64, (surf.end_y(sx * 0.64, 0.66) or 1.6) - 0.005, 0.66), (0.08, 0.03, 0.06), mats["lens_amber"] if "lens_amber" in mats else mats["lens"], 0.01)
     x = sx * 0.6
