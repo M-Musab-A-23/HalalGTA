@@ -12,14 +12,21 @@ public class LaneNode : MonoBehaviour
     public float speedLimitKmh = 60f;
     [Tooltip("Signal that controls the stop line at this node, if any.")]
     public TrafficLight signal;
+    [Tooltip("On a primary or secondary road with a way on along such roads: buses keep to these.")]
+    public bool mainRoad;
 
     /// <summary>True when a car must stop before passing this node.</summary>
     public bool MustStop => signal && !signal.IsGo;
 
     /// <summary>Picks a following node, spreading cars across branches.</summary>
-    public LaneNode PickNext(System.Random rng)
+    public LaneNode PickNext(System.Random rng, bool mainRoadsOnly = false)
     {
         if (next.Count == 0) return null;
+        if (mainRoadsOnly)
+        {
+            var main = next.FindAll(n => n && n.mainRoad);
+            if (main.Count > 0) return main[rng.Next(main.Count)];
+        }
         return next[rng.Next(next.Count)];
     }
 
