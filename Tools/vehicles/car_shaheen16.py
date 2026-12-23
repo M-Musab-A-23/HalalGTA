@@ -144,12 +144,16 @@ rbox("Grille", (0, gy - 0.01, 0.72), (0.62, 0.04, 0.07), mats["trim_gloss"], 0.0
 rbox("GrilleChrome", (0, gy + 0.008, 0.755), (0.64, 0.01, 0.014), mats["chrome"], 0.005, 2)
 rbox("Badge", (0, gy + 0.014, 0.72), (0.11, 0.008, 0.06), mats["chrome"], 0.02)
 for sx in (-1, 1):
-    x = sx * 0.6
-    y = (surf.end_y(x, 0.695) or 2.2)
-    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.44, h=0.11, d=0.06, projector=True)
+    # Slim lamps on the sloping leading edge of the bonnet (the nose is flat only below 0.65 m and
+    # rolls back at ~50 deg above it), so they may tilt back further than on the other cars.
+    x, lw, lh, lz = sx * 0.50, 0.37, 0.08, 0.72
+    y, rx, rz = B.fit_front_lamp(surf, x, lz, lw, lh, sx, max_pitch=60.0)
+    y = y if y is not None else 2.2
+    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=lw, h=lh, d=0.12, projector=True)
     for o in (u, l):
-        o.location = (x, y - 0.07, 0.695)
-        o.rotation_euler.z = sx * math.radians(-8)
+        o.location = (x, y, lz)
+        o.rotation_euler.x = rx
+        o.rotation_euler.z = rz
     parts += [u, l]
     x = sx * 0.6
     y = (surf.end_y(x, 0.9, front=False) or -2.25)
