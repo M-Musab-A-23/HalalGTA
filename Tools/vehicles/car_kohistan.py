@@ -178,17 +178,23 @@ parts += [bf, br]
 rbox("SkidPlateFront", (0, 2.28, 0.47), (0.9, 0.06, 0.1), mats["alloy"], 0.03)
 rbox("SkidPlateRear", (0, -2.28, 0.48), (0.9, 0.06, 0.09), mats["alloy"], 0.03)
 gy = surf.end_y(0, 0.84) or 2.18
-rbox("Grille", (0, gy - 0.01, 0.84), (0.86, 0.06, 0.17), mats["trim_gloss"], 0.05, 3)
+rbox("Grille", (0, gy - 0.01, 0.84), (0.62, 0.06, 0.17), mats["trim_gloss"], 0.05, 3)
 for k in range(5):
-    rbox("GrilleBar", (0, gy + 0.024, 0.775 + k * 0.032), (0.8, 0.01, 0.012), mats["chrome"], 0.004, 1)
+    rbox("GrilleBar", (0, gy + 0.024, 0.775 + k * 0.032), (0.56, 0.01, 0.012), mats["chrome"], 0.004, 1)
 rbox("Badge", (0, gy + 0.034, 0.84), (0.12, 0.008, 0.07), mats["chrome"], 0.025)
 for sx in (-1, 1):
-    x = sx * 0.62
-    y = (surf.end_y(x, 0.9) or 2.15)
-    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.38, h=0.1, d=0.06, projector=True)
+    # Crossover-sized lamps (0.40 x 0.16 m) on the flat part of the nose, between the grille
+    # (half-width 0.31 m) and the point where the nose turns back (x ~0.72 m), so the lens sits
+    # flush everywhere. Centre 0.86 m keeps the top under the bonnet roll-over.
+    # Checked by Tools/vehicles/check_fit.py.
+    x, lw, lh, lz = sx * 0.52, 0.40, 0.16, 0.86
+    y, rx, rz = B.fit_front_lamp(surf, x, lz, lw, lh, sx)
+    y = y if y is not None else 2.15
+    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=lw, h=lh, d=0.14, projector=True)
     for o in (u, l):
-        o.location = (x, y - 0.015, 0.9)
-        o.rotation_euler.z = sx * math.radians(-10)
+        o.location = (x, y, lz)
+        o.rotation_euler.x = rx
+        o.rotation_euler.z = rz
     parts += [u, l]
     rbox("FogLamp", (sx * 0.72, 2.25, 0.56), (0.16, 0.05, 0.06), mats["lens"], 0.02)
     x = sx * 0.66
