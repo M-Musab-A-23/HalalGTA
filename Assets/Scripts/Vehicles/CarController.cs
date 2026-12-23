@@ -28,6 +28,15 @@ public class CarController : MonoBehaviour
     public float antiRoll = 8000f;
     public bool playerControlled;
 
+    [Header("Two-wheelers")]
+    [Tooltip("Holds the body upright (one wheel per axle); the visible bike and rider lean into bends instead.")]
+    public bool twoWheeler;
+    [Tooltip("Transform at ground level that carries the model and leans.")]
+    public Transform leanPivot;
+    public float maxLean = 38f;
+    /// <summary>Current lean in degrees, positive to the right.</summary>
+    public float LeanDegrees { get; private set; }
+
     [Range(-1, 1)] public float throttle;
     [Range(-1, 1)] public float steer;
     [Range(0, 1)] public float brake;
@@ -71,13 +80,42 @@ public class CarController : MonoBehaviour
     /// <summary>One physics step of drive input. Public so editor tests can step it.</summary>
     public void Step()
     {
+        if (twoWheeler) Balance(Time.fixedDeltaTime);
         float t = throttle, b = brake;
         if (t < 0f && ForwardSpeed > 1f) { b = Mathf.Max(b, -t); t = 0f; }      // braking before reversing
         if (t > 0f && ForwardSpeed < -1f) { b = Mathf.Max(b, t); t = 0f; }
         float limiter = Mathf.Clamp01(1f - SpeedKmh / topSpeedKmh);
         float steerAngle = maxSteerAngle * steer * Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(SpeedKmh / 120f));
+        if (twoWheeler && front.left && rear.left)
+        {
+            // A bike turns only as hard as it can lean: v^2 tan(steer) / wheelbase = g tan(lean).
+            float wheelbase = Mathf.Abs(front.left.transform.localPosition.z - rear.left.transform.localPosition.z);
+            float v2 = Mathf.Max(1f, ForwardSpeed * ForwardSpeed);
+            float most = Mathf.Atan(wheelbase * 9.81f * Mathf.Tan(maxLean * 0.9f * Mathf.Deg2Rad) / v2) * Mathf.Rad2Deg;
+            steerAngle = Mathf.Clamp(steerAngle, -most, most);
+        }
         Apply(front, t * limiter, b, steerAngle);
         Apply(rear, t * limiter * (1f - handbrake), Mathf.Max(b * 0.6f, handbrake * 1.5f), 0f);
+    }
+
+    /// <summary>
+    /// Rider balance. The physics body is steered back to upright every step, so tyre forces cannot tip
+    /// it over, and the model leans by the angle that balances the bend: atan(speed x yaw rate / g).
+    /// </summary>
+    void Balance(float dt)
+    {
+        Vector3 fwd = transform.forward;
+        Vector3 level = Vector3.ProjectOnPlane(Vector3.up, fwd);
+        if (level.sqrMagnitude > 0.01f)
+        {
+            float roll = Vector3.SignedAngle(transform.up, level, fwd) * Mathf.Deg2Rad;
+            Vector3 w = Body.angularVelocity;
+            Body.angularVelocity = w + fwd * (roll * 15f - Vector3.Dot(w, fwd));
+        }
+        float yawRate = Vector3.Dot(Body.angularVelocity, Vector3.up);
+        float wanted = Mathf.Clamp(Mathf.Atan(ForwardSpeed * yawRate / 9.81f) * Mathf.Rad2Deg, -maxLean, maxLean);
+        LeanDegrees = Mathf.Lerp(LeanDegrees, wanted, 1f - Mathf.Exp(-6f * dt));
+        if (leanPivot) leanPivot.localRotation = Quaternion.Euler(0f, 0f, -LeanDegrees);
     }
 
     void Apply(Axle a, float t, float b, float angle)
@@ -107,10 +145,16 @@ public class CarController : MonoBehaviour
         if (groundedR) Body.AddForceAtPosition(r.transform.up * force, r.transform.position);
     }
 
-    static void Sync(WheelCollider w, Transform mesh, Quaternion rest)
+    void Sync(WheelCollider w, Transform mesh, Quaternion rest)
     {
         if (!w || !mesh) return;
         w.GetWorldPose(out var pos, out var rot);
+        if (twoWheeler)                                   // the wheels lean with the bike about the ground line
+        {
+            var lean = Quaternion.AngleAxis(-LeanDegrees, transform.forward);
+            pos = transform.position + lean * (pos - transform.position);
+            rot = lean * rot;
+        }
         mesh.SetPositionAndRotation(pos, rot * rest);
     }
 }
