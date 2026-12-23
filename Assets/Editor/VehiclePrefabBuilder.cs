@@ -21,10 +21,12 @@ public static class VehiclePrefabBuilder
         { "Mehrbaan800", "Kohsar Mehrbaan 800" }, { "Sitara660", "Kohsar Sitara 660" },
         { "Shaheen16", "Kohsar Shaheen 1.6" }, { "Kohistan", "Kohsar Kohistan" },
         { "Pothohar", "Kohsar Pothohar Double Cab" }, { "Dhoke", "Mehran Motors Dhoke" },
+        { "Rawal18", "Kohsar Rawal 1.8" }, { "Sawari", "Mehran Motors Sawari Rickshaw" },
+        { "Shahbaz70", "Kohsar Shahbaz 70" }, { "MargallaMetro", "Margalla Metro Bus" },
     };
 
     /// <summary>Models whose real-world counterparts drive the rear axle.</summary>
-    static readonly HashSet<string> RearDriven = new HashSet<string> { "Pothohar", "Dhoke" };
+    static readonly HashSet<string> RearDriven = new HashSet<string> { "Pothohar", "Dhoke", "Sawari", "Shahbaz70", "MargallaMetro" };
 
     [MenuItem("Margalla Drive/Vehicles/Build Vehicle Prefabs")]
     public static void BuildAll()
@@ -86,19 +88,28 @@ public static class VehiclePrefabBuilder
 
         Transform W(string id) => visual.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Wheel_" + id);
         var fl = W("FL"); var fr = W("FR"); var rl = W("RL"); var rr = W("RR");
-        if (!fl || !fr || !rl || !rr) { report.AppendLine($"{name}: wheels not found, skipped"); Object.DestroyImmediate(root); return; }
+        // Single wheels ("Wheel_F" on three-wheelers, both on bikes) become the axle's left wheel, no right one.
+        bool singleFront = !fl && !fr && W("F");
+        if (singleFront) fl = W("F");
+        bool singleRear = !rl && !rr && W("R");
+        if (singleRear) rl = W("R");
+        bool bike = singleFront && singleRear;
+        if (!fl || (!fr && !singleFront) || !rl || (!rr && !singleRear)) { report.AppendLine($"{name}: wheels not found, skipped"); Object.DestroyImmediate(root); return; }
 
         // Orient the model from its wheels: front axle toward +Z, body above the wheels.
         var bodyRenderer = visual.GetComponentsInChildren<Renderer>().FirstOrDefault(r => r.name.EndsWith("_Body_LOD0"));
         Vector3 C(Transform t) => t.GetComponent<Renderer>().bounds.center;
-        Vector3 fwd = (C(fl) + C(fr) - C(rl) - C(rr)).normalized;
-        Vector3 across = (C(fr) - C(fl)).normalized;
-        Vector3 up = Vector3.Cross(fwd, across).normalized;
-        Vector3 mid = (C(fl) + C(fr) + C(rl) + C(rr)) / 4f;
+        Vector3 Front() => singleFront ? C(fl) : (C(fl) + C(fr)) / 2f;
+        Vector3 Rear() => singleRear ? C(rl) : (C(rl) + C(rr)) / 2f;
+        Vector3 fwd = (Front() - Rear()).normalized;
+        Vector3 mid = (Front() + Rear()) / 2f;
+        // No axle to take "across" from on a bike: up is where the body is, square to the wheelbase.
+        Vector3 up = bike ? Vector3.ProjectOnPlane(bodyRenderer.bounds.center - mid, fwd).normalized
+                          : Vector3.Cross(fwd, (C(rr) - C(rl)).normalized).normalized;
         if (bodyRenderer && Vector3.Dot(bodyRenderer.bounds.center - mid, up) < 0f) up = -up;
         visual.transform.rotation = Quaternion.Inverse(Quaternion.LookRotation(fwd, up)) * visual.transform.rotation;
         float r0 = fl.GetComponent<Renderer>().bounds.extents.y;
-        mid = (C(fl) + C(fr) + C(rl) + C(rr)) / 4f;
+        mid = (Front() + Rear()) / 2f;
         visual.transform.position += new Vector3(-mid.x, r0 - mid.y, -mid.z);
         bool flipped = Vector3.Angle(fwd, Vector3.forward) > 1f;
 
@@ -112,6 +123,7 @@ public static class VehiclePrefabBuilder
         var rb = root.AddComponent<Rigidbody>();
         float length = body.size.z;
         rb.mass = Mathf.Round(length * length * 65f / 10f) * 10f;
+        if (bike) rb.mass = 170f;                 // 85 kg bike and rider
         rb.linearDamping = 0.02f;
         rb.angularDamping = 0.6f;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
@@ -121,9 +133,20 @@ public static class VehiclePrefabBuilder
         box.center = new Vector3(body.center.x, (bottom + body.max.y) / 2f, body.center.z);
         box.size = new Vector3(body.size.x * 0.96f, body.max.y - bottom, body.size.z * 0.97f);
 
+        if (name == "MargallaMetro") box.size = new Vector3(2.5f, box.size.y, box.size.z);   // without the mirror arms
+
         var car = root.AddComponent<CarController>();
         car.displayName = DisplayNames.TryGetValue(name, out var dn) ? dn : name;
         car.centerOfMass = new Vector3(0f, wheelY - 0.02f, body.center.z + 0.1f);
+        if (bike)
+        {
+            car.twoWheeler = true;
+            car.centerOfMass.y = 0.15f;           // low, so hard braking does not lift the rear wheel
+            var pivot = new GameObject("Lean").transform;
+            pivot.SetParent(root.transform, false);
+            visual.transform.SetParent(pivot, true);
+            car.leanPivot = pivot;
+        }
         car.antiRoll = rb.mass * 9f;
         car.motorTorque = rb.mass * 1.15f;
         car.brakeTorque = rb.mass * 3.2f;
@@ -131,7 +154,12 @@ public static class VehiclePrefabBuilder
 
         var colliders = new GameObject("WheelColliders").transform;
         colliders.SetParent(root.transform, false);
-        WheelCollider Make(Transform mesh, string id)
+        // Share of the weight on each wheel: a quarter each on four wheels; on three, the single front
+        // wheel carries its axle alone.
+        float zf = Front().z, zr = Rear().z;
+        float frontShare = singleFront ? Mathf.Clamp01((car.centerOfMass.z - zr) / (zf - zr)) : 0.25f;
+        float rearShare = bike ? 1f - frontShare : singleFront ? (1f - frontShare) / 2f : 0.25f;
+        WheelCollider Make(Transform mesh, string id, float share)
         {
             var go = new GameObject(id);
             go.transform.SetParent(colliders, false);
@@ -139,23 +167,28 @@ public static class VehiclePrefabBuilder
             go.transform.position = mesh.GetComponent<Renderer>().bounds.center + Vector3.up * travel * 0.5f;
             var wc = go.AddComponent<WheelCollider>();
             wc.radius = radius;
-            wc.mass = 18f;
+            wc.mass = Mathf.Max(18f, rb.mass / 120f);
             wc.suspensionDistance = travel;
             wc.forceAppPointDistance = 0.1f;
-            float k = rb.mass * 9.81f / 4f / (travel * 0.5f);
-            wc.suspensionSpring = new JointSpring { spring = k * 1.4f, damper = Mathf.Sqrt(k * rb.mass / 4f) * 1.1f, targetPosition = 0.5f };
+            float load = rb.mass * share, k = load * 9.81f / (travel * 0.5f);
+            wc.suspensionSpring = new JointSpring { spring = k * 1.4f, damper = Mathf.Sqrt(k * load) * 1.1f, targetPosition = 0.5f };
             var fwd = wc.forwardFriction; fwd.stiffness = 1.6f; wc.forwardFriction = fwd;
             var side = wc.sidewaysFriction; side.stiffness = 1.9f; wc.sidewaysFriction = side;
             return wc;
         }
-        car.front.left = Make(fl, "FL"); car.front.right = Make(fr, "FR");
-        car.rear.left = Make(rl, "RL"); car.rear.right = Make(rr, "RR");
+        car.front.left = Make(fl, singleFront ? "F" : "FL", frontShare);
+        car.front.right = singleFront ? null : Make(fr, "FR", frontShare);
+        car.rear.left = Make(rl, singleRear ? "R" : "RL", rearShare);
+        car.rear.right = singleRear ? null : Make(rr, "RR", rearShare);
         car.front.leftMesh = fl; car.front.rightMesh = fr; car.rear.leftMesh = rl; car.rear.rightMesh = rr;
         car.front.steer = true;
         bool rearDrive = RearDriven.Contains(name);
         car.front.drive = !rearDrive;
         car.rear.drive = rearDrive;
         if (name == "Dhoke") car.topSpeedKmh = 110f;
+        if (name == "Sawari") car.topSpeedKmh = 65f;
+        if (name == "Shahbaz70") car.topSpeedKmh = 85f;
+        if (name == "MargallaMetro") { car.motorTorque = rb.mass * 0.75f; car.topSpeedKmh = 80f; car.maxSteerAngle = 42f; }
         if (name == "Pothohar") { car.motorTorque = rb.mass * 1.3f; car.topSpeedKmh = 170f; }
 
         root.AddComponent<VehicleLights>();
