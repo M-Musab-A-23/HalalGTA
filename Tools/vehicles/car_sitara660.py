@@ -145,12 +145,14 @@ rbox("Grille", (0, gy + 0.004, 0.62), (0.5, 0.02, 0.08), mats["trim_gloss"], 0.0
 rbox("GrilleBar", (0, gy + 0.016, 0.62), (0.48, 0.008, 0.012), mats["chrome"], 0.004, 1)
 rbox("Badge", (0, gy + 0.024, 0.62), (0.085, 0.006, 0.05), mats["chrome"], 0.014)
 for sx in (-1, 1):
-    x = sx * 0.49
-    y = (surf.end_y(x, 0.655) or 1.62)
+    x = sx * 0.45
+    y, rx, rz = B.fit_front_lamp(surf, x, 0.655, 0.34, 0.13, sx)
+    y = y if y is not None else 1.65
     u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.34, h=0.13, d=0.12, projector=True)
     for o in (u, l):
-        o.location = (x, y - 0.012, 0.655)
-        o.rotation_euler.z = sx * math.radians(-9)
+        o.location = (x, y, 0.655)
+        o.rotation_euler.x = rx
+        o.rotation_euler.z = rz
     parts += [u, l]
     x = sx * 0.63
     y = (surf.end_y(x, 0.86, front=False) or -1.64)
