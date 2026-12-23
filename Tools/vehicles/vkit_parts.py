@@ -148,19 +148,23 @@ def rim(name, collection, mats, rim_in=14, width_in=5.5, style="alloy5", steps=7
               (w / 2 + 0.002, rr - 0.004), (w / 2 - 0.01, rr - 0.02)]
     revolve(bm, barrel, steps)
     metal = 0
-    hub_r = 0.075
+    # Scooter-size rims (8 in rickshaw wheels) need a smaller hub, or it is wider than the barrel.
+    small = rim_in < 10
+    hub_r = rr * 0.4 if small else 0.075
+    flat = rr * 0.2 if small else 0.04
+    pcd = rr * 0.32 if small else 0.05
     if style == "steel":
-        disc = [(face_x - 0.03, rr - 0.02), (face_x, rr - 0.045), (face_x + 0.004, hub_r + 0.04),
+        disc = [(face_x - 0.03, rr - 0.02), (face_x, rr - (0.028 if small else 0.045)), (face_x + 0.004, hub_r + flat),
                 (face_x - 0.01, hub_r), (face_x - 0.01, 0.0)]
         revolve(bm, disc, steps)
         # ventilation holes suggested by recessed dark pads
         for i in range(8):
             a = i * math.tau / 8
-            r = (rr - 0.045 + hub_r + 0.04) / 2
+            r = (rr - (0.028 if small else 0.045) + hub_r + flat) / 2
             add_cylinder(bm, Vector((face_x + 0.003, r * math.cos(a), r * math.sin(a))),
-                         0.016, 0.004, 16, 1)
+                         0.006 if small else 0.016, 0.004, 16, 1)
         # plastic wheel cover
-        cover = [(face_x + 0.006, rr - 0.03), (face_x + 0.022, rr - 0.05), (face_x + 0.035, 0.12),
+        cover = [(face_x + 0.006, rr - 0.03), (face_x + 0.022, rr - 0.05), (face_x + 0.035, min(0.12, rr * 0.45)),
                  (face_x + 0.04, 0.0)]
         revolve(bm, cover, steps)
         for f in bm.faces:
@@ -192,8 +196,8 @@ def rim(name, collection, mats, rim_in=14, width_in=5.5, style="alloy5", steps=7
     # lug nuts on a 100 mm PCD
     for i in range(4):
         a = i * math.tau / 4 + math.pi / 4
-        add_cylinder(bm, Vector((face_x + 0.022, 0.05 * math.cos(a), 0.05 * math.sin(a))),
-                     0.0095, 0.018, 6, 3)
+        add_cylinder(bm, Vector((face_x + 0.022, pcd * math.cos(a), pcd * math.sin(a))),
+                     0.007 if small else 0.0095, 0.018, 6, 3)
     # centre cap
     add_cylinder(bm, Vector((face_x + 0.024, 0, 0)), 0.03, 0.006, 32, 3 if style != "steel" else 2)
     face_mat = {"alloy5": mats["alloy"], "alloy10": mats["alloy"], "steel": mats["steel_wheel"]}[style]
