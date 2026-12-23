@@ -131,8 +131,83 @@ class Surface:
 
     def end_y(self, x, z, front=True):
         s = 1 if front else -1
-        hit = self.tree.ray_cast(Vector((x, s * 4, z)), Vector((0, -s, 0)))
+        hit = self.tree.ray_cast(Vector((x, s * 12, z)), Vector((0, -s, 0)))
         return hit[0].y if hit[0] else None
+
+
+def fit_front_lamp(surf, xc, z, w, h, sx, max_yaw=35.0, max_pitch=35.0, proud=0.004):
+    """Place a flat lamp (w x h), centred at x=xc and height z, flush on the nose.
+    Samples the body on a 3 x 3 grid over the lamp, fits the plane y = a + b*u + c*v
+    (u = outward across the lamp, v = up), turns the lamp to that plane (yaw: outer edge
+    set back; pitch: top set back) and moves it forward just enough that no corner of the
+    lens is buried. sx = +1 right side, -1 left side.
+    Returns (y, rotation_x, rotation_z) for the lamp objects, or (None, 0, 0) on a miss."""
+    y0 = surf.end_y(xc, z)
+    if y0 is None:
+        return None, 0.0, 0.0
+    samples = []
+    for u in (-0.5, 0.0, 0.5):
+        for v in (-0.5, 0.0, 0.5):
+            y = surf.end_y(xc + sx * u * w, z + v * h)
+            # A ray past the nose's edge hits the wheel arch or wing a metre back: ignore it.
+            if y is not None and abs(y - y0) < 0.12:
+                samples.append((u * w, v * h, y))
+    if len(samples) < 3:
+        return None, 0.0, 0.0
+    def slope(pts):
+        # least-squares dy/dt over (t, y) pairs; 0 if there is nothing to fit
+        if len(pts) < 2:
+            return 0.0
+        mt = sum(t for t, _ in pts) / len(pts)
+        my = sum(y for _, y in pts) / len(pts)
+        tt = sum((t - mt) ** 2 for t, _ in pts)
+        return sum((t - mt) * (y - my) for t, y in pts) / tt if tt else 0.0
+
+    # Yaw from the middle row, pitch from the middle column only: a rounded corner of the
+    # nose must not tilt a lamp that sits on an otherwise flat face.
+    b = slope([(s[0], s[2]) for s in samples if s[1] == 0.0])   # dy per metre outward
+    c = slope([(s[1], s[2]) for s in samples if s[0] == 0.0])   # dy per metre upward
+    yaw = max(0.0, min(max_yaw, math.degrees(math.atan(-b))))
+    pitch = max(0.0, min(max_pitch, math.degrees(math.atan(-c))))
+    tb, tc = -math.tan(math.radians(yaw)), -math.tan(math.radians(pitch))
+    n = len(samples)
+    a = sum(s[2] - tb * s[0] - tc * s[1] for s in samples) / n
+    # lens plane with the clamped slopes, pushed forward until every sample is behind it
+    push = max(s[2] - (a + tb * s[0] + tc * s[1]) for s in samples)
+    return a + max(0.0, push) + proud, math.radians(pitch), -sx * math.radians(yaw)
+
+
+def rail_along_side(name, collection, mat, surf, ys, z, side, size=0.016, sink=0.006):
+    """Square-section rail (rain gutter, trim) following the body side at height z
+    through the given y stations, sunk `sink` metres into the surface so it never floats.
+    Stations where the ray misses the body are skipped (rail stops at the body's end)."""
+    pts = []
+    for y in ys:
+        x = surf.side_x(y, z, side)
+        if x is not None:
+            pts.append(Vector((x + side * (size / 2 - sink), y, z)))
+    if len(pts) < 2:
+        return None
+    bm = bmesh.new()
+    h = size / 2
+    rings = []
+    for p in pts:
+        rings.append([bm.verts.new(p + Vector(o)) for o in ((-h, 0, -h), (h, 0, -h), (h, 0, h), (-h, 0, h))])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(4):
+            q = [a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]]
+            bm.faces.new(q)
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    bm.normal_update()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    obj = bpy.data.objects.new(name, me)
+    collection.objects.link(obj)
+    return obj
 
 
 def side_line(name, collection, mat, surf, pts, width=0.006, lift=0.0015):
