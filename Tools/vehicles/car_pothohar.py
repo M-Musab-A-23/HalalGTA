@@ -196,17 +196,22 @@ parts += [bf, br]
 rbox("SkidPlateFront", (0, 2.62, 0.5), (0.9, 0.12, 0.08), mats["alloy"], 0.03)
 rbox("RearStepPad", (0, -2.755, 0.665), (0.5, 0.05, 0.012), mats["rubber"], 0.004)
 gy = surf.end_y(0, 0.88) or 2.55
-rbox("Grille", (0, gy - 0.01, 0.88), (0.92, 0.06, 0.22), mats["trim_gloss"], 0.05, 3)
+rbox("Grille", (0, gy - 0.01, 0.88), (0.62, 0.06, 0.22), mats["trim_gloss"], 0.05, 3)
 for k in range(5):
-    rbox("GrilleBar", (0, gy + 0.024, 0.80 + k * 0.04), (0.86, 0.01, 0.012), mats["chrome"], 0.004, 1)
+    rbox("GrilleBar", (0, gy + 0.024, 0.80 + k * 0.04), (0.56, 0.01, 0.012), mats["chrome"], 0.004, 1)
 rbox("Badge", (0, gy + 0.034, 0.9), (0.12, 0.008, 0.07), mats["chrome"], 0.025)
 for sx in (-1, 1):
-    x = sx * 0.62
-    y = (surf.end_y(x, 0.95) or 2.5)
-    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.42, h=0.13, d=0.07, projector=True)
+    # Pickup-sized lamps (0.38 x 0.18 m) on the flat part of the nose, between the grille
+    # (half-width 0.31 m) and the point where the nose turns back (x ~0.70 m); centre 0.88 m
+    # keeps the top below the bonnet roll-over. Checked by Tools/vehicles/check_fit.py.
+    x, lw, lh, lz = sx * 0.51, 0.38, 0.18, 0.88
+    y, rx, rz = B.fit_front_lamp(surf, x, lz, lw, lh, sx)
+    y = y if y is not None else 2.5
+    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=lw, h=lh, d=0.14, projector=True)
     for o in (u, l):
-        o.location = (x, y - 0.015, 0.95)
-        o.rotation_euler.z = sx * math.radians(-10)
+        o.location = (x, y, lz)
+        o.rotation_euler.x = rx
+        o.rotation_euler.z = rz
     parts += [u, l]
     rbox("FogLamp", (sx * 0.72, 2.63, 0.6), (0.16, 0.05, 0.06), mats["lens"], 0.02)
     x = sx * 0.83
