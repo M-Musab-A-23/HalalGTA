@@ -68,7 +68,8 @@ public static class VehicleTestTrackBuilder
         switcher.cars = cars;
         switcher.cameraFollow = follow;
 
-        cam.transform.position = new Vector3(9f, 3.4f, -11f);
+        // Far enough back to show the whole row, however many vehicles there are.
+        cam.transform.position = new Vector3(0f, 1.6f + prefabs.Length * 0.45f, -prefabs.Length * 4.2f);
         cam.transform.LookAt(new Vector3(0f, 0.7f, 0f));
         Render(camera, "Verification/Unity/VehicleLineup.png");
 
@@ -108,16 +109,24 @@ public static class VehicleTestTrackBuilder
             float straight = Vector3.Dot(car.transform.position - start, startRot * Vector3.forward) - t0Forward;
             float drift = Vector3.Dot(car.transform.position - start, startRot * Vector3.right);
             float upright = Vector3.Dot(car.transform.up, Vector3.up);
-            Quaternion before = car.transform.rotation;
-            for (int i = 0; i < 150; i++) { car.throttle = 0.4f; car.steer = 1; car.Step(); Physics.Simulate(dt); }
-            float turned = Quaternion.Angle(before, car.transform.rotation);
-            float uprightTurn = Vector3.Dot(car.transform.up, Vector3.up);
+            // Add the turn up step by step: comparing only start and end hides anything past 180 degrees.
+            float turned = 0f, sideG = 0f;
+            for (int i = 0; i < 150; i++)
+            {
+                Vector3 was = car.transform.forward;
+                car.throttle = 0.4f; car.steer = 1; car.Step(); Physics.Simulate(dt);
+                float step = Vector3.SignedAngle(Vector3.ProjectOnPlane(was, Vector3.up), Vector3.ProjectOnPlane(car.transform.forward, Vector3.up), Vector3.up);
+                turned += step;
+                if (i >= 50) sideG += car.SpeedKmh / 3.6f * step * Mathf.Deg2Rad / dt / 9.81f / 100f;   // average over the last 2 s
+            }
+            float uprightTurn = Vector3.Dot(car.transform.up, Vector3.up), lean = car.LeanDegrees;
             for (int i = 0; i < 300; i++) { car.throttle = 0; car.steer = 0; car.brake = 1; car.Step(); Physics.Simulate(dt); }
             float stopped = car.SpeedKmh;
-            bool pass = straight > 30f && speed > 40f && upright > 0.95f && uprightTurn > 0.9f && turned > 20f && stopped < 3f;
+            bool pass = straight > 30f && speed > 40f && upright > 0.95f && uprightTurn > 0.9f && turned > 20f && stopped < 3f
+                        && (!car.twoWheeler || (lean > 5f && lean <= car.maxLean + 0.1f && sideG < 1f));   // steering right: a bike leans right
             log.AppendLine($"{car.displayName}: {(pass ? "PASS" : "FAIL")}  settled y={settledY:0.000}  8 s full throttle -> " +
                            $"{speed:0} km/h over {straight:0.0} m (sideways drift {drift:0.00} m), upright={upright:0.000}, " +
-                           $"turned {turned:0} deg in 3 s (upright {uprightTurn:0.00}), after braking {stopped:0.0} km/h");
+                           $"turned {turned:0} deg in 3 s (upright {uprightTurn:0.00}{(car.twoWheeler ? $", leaning {lean:0} deg right" : "")}, {sideG:0.0} g), after braking {stopped:0.0} km/h");
             car.transform.SetPositionAndRotation(start, startRot);
             car.Body.linearVelocity = Vector3.zero;
             car.Body.angularVelocity = Vector3.zero;
