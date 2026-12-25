@@ -7,8 +7,68 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Black plastic trim
+    second: {fileID: 2100000, guid: fbf117f692a1ee14e8ea5022e6ce6ffb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Brake caliper
+    second: {fileID: 2100000, guid: 862c5f731a5dfae46b68ded1f33592c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Brake disc
+    second: {fileID: 2100000, guid: e367727095a87754b8282270f90e7a48, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Chrome
+    second: {fileID: 2100000, guid: 100e5ceada47db84ba6eed793d984f52, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Door seal
+    second: {fileID: 2100000, guid: 3e072e583b3fb0947bf671be059a183b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Exhaust steel
+    second: {fileID: 2100000, guid: eb326d7f1d3c6134d8ec90aa64b4d146, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Glass tinted
     second: {fileID: 2100000, guid: 4f5498a9de4fdec46bb6c28afbc8335a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gloss black trim
+    second: {fileID: 2100000, guid: a834e5536f80dba4494ac5d19f120a4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Interior fabric
+    second: {fileID: 2100000, guid: 7c7313ffc23d381418f5973e413e7c6a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Interior plastic
+    second: {fileID: 2100000, guid: 73c0595d378642545af2e63ea3e99a04, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LED amber
+    second: {fileID: 2100000, guid: 1efbeb145fb2fc54eba8560f5e5edb22, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LED red
+    second: {fileID: 2100000, guid: 42b9c710574195f43a791bb638aec457, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LED white
+    second: {fileID: 2100000, guid: db00d1d9af48671499af4238a2f87304, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -19,6 +79,41 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Lamp lens red
     second: {fileID: 2100000, guid: 9b25cf91eea46ed4688c724d914f63a1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Lamp reflector
+    second: {fileID: 2100000, guid: bd405835f67084a4eb93ab32c0e12ffd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Number plate
+    second: {fileID: 2100000, guid: 0d5f19a738cb5ec4bb0dd03da9a4eda5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Paint Rawal crimson
+    second: {fileID: 2100000, guid: c1ec318b88b6982489b37235fae85349, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tyre rubber
+    second: {fileID: 2100000, guid: 3656ebe7b54198344a4263b628fa7421, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tyre sidewall
+    second: {fileID: 2100000, guid: 0ec6767fed8d5624181ecb2aa7c45d8c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Underbody
+    second: {fileID: 2100000, guid: 659312509bbe8714d8ddc11465abf5ec, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Wheel alloy
+    second: {fileID: 2100000, guid: c6d03088b79aec044a6c089917fff951, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
