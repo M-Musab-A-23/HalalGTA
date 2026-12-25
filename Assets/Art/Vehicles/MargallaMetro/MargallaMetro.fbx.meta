@@ -7,6 +7,26 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Black plastic trim
+    second: {fileID: 2100000, guid: fbf117f692a1ee14e8ea5022e6ce6ffb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Brake caliper
+    second: {fileID: 2100000, guid: 862c5f731a5dfae46b68ded1f33592c9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Brake disc
+    second: {fileID: 2100000, guid: e367727095a87754b8282270f90e7a48, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Chrome
+    second: {fileID: 2100000, guid: 100e5ceada47db84ba6eed793d984f52, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Glass clear
     second: {fileID: 2100000, guid: a4056f389efce2c40873d23ba5ad16a0, type: 2}
   - first:
@@ -17,6 +37,36 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Gloss black trim
+    second: {fileID: 2100000, guid: a834e5536f80dba4494ac5d19f120a4b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Interior fabric
+    second: {fileID: 2100000, guid: 7c7313ffc23d381418f5973e413e7c6a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Interior plastic
+    second: {fileID: 2100000, guid: 73c0595d378642545af2e63ea3e99a04, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LED amber
+    second: {fileID: 2100000, guid: 1efbeb145fb2fc54eba8560f5e5edb22, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LED red
+    second: {fileID: 2100000, guid: 42b9c710574195f43a791bb638aec457, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: LED white
+    second: {fileID: 2100000, guid: db00d1d9af48671499af4238a2f87304, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Lamp lens
     second: {fileID: 2100000, guid: 84c54ab00123ae44e8b0feec17669f7e, type: 2}
   - first:
@@ -24,6 +74,46 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Lamp lens red
     second: {fileID: 2100000, guid: 9b25cf91eea46ed4688c724d914f63a1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Lamp reflector
+    second: {fileID: 2100000, guid: bd405835f67084a4eb93ab32c0e12ffd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Number plate
+    second: {fileID: 2100000, guid: 0d5f19a738cb5ec4bb0dd03da9a4eda5, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Paint Metro teal
+    second: {fileID: 2100000, guid: 17d681e600370c24ba178dd25692bcc4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Paint Metro white
+    second: {fileID: 2100000, guid: 1a32bdbda72a5304087042bf30960dc7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Steel wheel
+    second: {fileID: 2100000, guid: 8d1063347acf6a849bd01e0c7ee5cb92, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tyre rubber
+    second: {fileID: 2100000, guid: 3656ebe7b54198344a4263b628fa7421, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tyre sidewall
+    second: {fileID: 2100000, guid: 0ec6767fed8d5624181ecb2aa7c45d8c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Underbody
+    second: {fileID: 2100000, guid: 659312509bbe8714d8ddc11465abf5ec, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
