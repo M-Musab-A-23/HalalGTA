@@ -1,0 +1,882 @@
+{
+  "origin": {
+    "lat": 33.71952,
+    "lon": 73.06534
+  },
+  "cells": [
+    "Chunk_m4_0",
+    "Chunk_m4_1",
+    "Chunk_m4_2",
+    "Chunk_m4_3",
+    "Chunk_m3_0",
+    "Chunk_m3_1",
+    "Chunk_m3_2",
+    "Chunk_m3_3",
+    "Chunk_m2_0",
+    "Chunk_m2_1",
+    "Chunk_m2_2",
+    "Chunk_m2_3",
+    "Chunk_m1_0",
+    "Chunk_m1_1",
+    "Chunk_m1_2",
+    "Chunk_m1_3",
+    "Chunk_0_0",
+    "Chunk_0_1",
+    "Chunk_0_2",
+    "Chunk_0_3",
+    "Chunk_1_0",
+    "Chunk_1_1",
+    "Chunk_1_2",
+    "Chunk_1_3",
+    "Chunk_2_m4",
+    "Chunk_2_m3",
+    "Chunk_2_m2",
+    "Chunk_2_m1",
+    "Chunk_2_0",
+    "Chunk_2_1",
+    "Chunk_2_2",
+    "Chunk_2_3",
+    "Chunk_3_m4",
+    "Chunk_3_m3",
+    "Chunk_3_m2",
+    "Chunk_3_m1",
+    "Chunk_3_0",
+    "Chunk_3_1",
+    "Chunk_3_2",
+    "Chunk_3_3",
+    "Chunk_4_m4",
+    "Chunk_4_m3",
+    "Chunk_4_m2",
+    "Chunk_4_m1"
+  ],
+  "chunkSize": 500.0,
+  "note": "Blender X = east, Y = north. Chunk_<row>_<col>, row 0 = south, col 0 = west.",
+  "attribution": "Map data (c) OpenStreetMap contributors, ODbL. Elevation: SRTM (public domain).",
+  "chunks": [
+    {
+      "name": "Chunk_m4_0",
+      "row": -4,
+      "col": 0,
+      "minX": -1000.0,
+      "minY": -3000.0,
+      "maxX": -500.0,
+      "maxY": -2500.0,
+      "groundMinZ": 6.45,
+      "groundMaxZ": 16.89,
+      "tris": {
+        "Buildings": 1266,
+        "Paths": 108,
+        "Roads": 858,
+        "Ground": 660
+      },
+      "trisTotal": 2892
+    },
+    {
+      "name": "Chunk_m4_1",
+      "row": -4,
+      "col": 1,
+      "minX": -500.0,
+      "minY": -3000.0,
+      "maxX": 0.0,
+      "maxY": -2500.0,
+      "groundMinZ": 7.24,
+      "groundMaxZ": 16.99,
+      "tris": {
+        "Buildings": 260,
+        "Green": 10155,
+        "Roads": 1392,
+        "Ground": 22555,
+        "Bridges": 256
+      },
+      "trisTotal": 34618
+    },
+    {
+      "name": "Chunk_m4_2",
+      "row": -4,
+      "col": 2,
+      "minX": 0.0,
+      "minY": -3000.0,
+      "maxX": 500.0,
+      "maxY": -2500.0,
+      "groundMinZ": 7.53,
+      "groundMaxZ": 42.78,
+      "tris": {
+        "Buildings": 249,
+        "Green": 11727,
+        "Paths": 808,
+        "Roads": 1060,
+        "Ground": 23851,
+        "Bridges": 186
+      },
+      "trisTotal": 37881
+    },
+    {
+      "name": "Chunk_m4_3",
+      "row": -4,
+      "col": 3,
+      "minX": 500.0,
+      "minY": -3000.0,
+      "maxX": 1000.0,
+      "maxY": -2500.0,
+      "groundMinZ": 24.02,
+      "groundMaxZ": 51.19,
+      "tris": {
+        "Buildings": 105,
+        "Green": 5198,
+        "Paths": 450,
+        "Roads": 448,
+        "Ground": 677
+      },
+      "trisTotal": 6878
+    },
+    {
+      "name": "Chunk_m3_0",
+      "row": -3,
+      "col": 0,
+      "minX": -1000.0,
+      "minY": -2500.0,
+      "maxX": -500.0,
+      "maxY": -2000.0,
+      "groundMinZ": 11.52,
+      "groundMaxZ": 20.63,
+      "tris": {
+        "Buildings": 740,
+        "Green": 226,
+        "Paths": 110,
+        "Roads": 914,
+        "Ground": 661
+      },
+      "trisTotal": 2651
+    },
+    {
+      "name": "Chunk_m3_1",
+      "row": -3,
+      "col": 1,
+      "minX": -500.0,
+      "minY": -2500.0,
+      "maxX": 0.0,
+      "maxY": -2000.0,
+      "groundMinZ": 10.72,
+      "groundMaxZ": 20.83,
+      "tris": {
+        "Buildings": 1385,
+        "Green": 2383,
+        "Paths": 148,
+        "Roads": 1293,
+        "Ground": 15781,
+        "Bridges": 136
+      },
+      "trisTotal": 21126
+    },
+    {
+      "name": "Chunk_m3_2",
+      "row": -3,
+      "col": 2,
+      "minX": 0.0,
+      "minY": -2500.0,
+      "maxX": 500.0,
+      "maxY": -2000.0,
+      "groundMinZ": 9.78,
+      "groundMaxZ": 27.43,
+      "tris": {
+        "Buildings": 1512,
+        "Green": 88,
+        "Paths": 38,
+        "Roads": 987,
+        "Ground": 624
+      },
+      "trisTotal": 3249
+    },
+    {
+      "name": "Chunk_m3_3",
+      "row": -3,
+      "col": 3,
+      "minX": 500.0,
+      "minY": -2500.0,
+      "maxX": 1000.0,
+      "maxY": -2000.0,
+      "groundMinZ": 22.88,
+      "groundMaxZ": 33.08,
+      "tris": {
+        "Buildings": 663,
+        "Green": 2185,
+        "Paths": 70,
+        "Roads": 930,
+        "Ground": 656
+      },
+      "trisTotal": 4504
+    },
+    {
+      "name": "Chunk_m2_0",
+      "row": -2,
+      "col": 0,
+      "minX": -1000.0,
+      "minY": -2000.0,
+      "maxX": -500.0,
+      "maxY": -1500.0,
+      "groundMinZ": 17.14,
+      "groundMaxZ": 26.74,
+      "tris": {
+        "Buildings": 1026,
+        "Green": 1513,
+        "Paths": 486,
+        "Roads": 1390,
+        "Ground": 660
+      },
+      "trisTotal": 5075
+    },
+    {
+      "name": "Chunk_m2_1",
+      "row": -2,
+      "col": 1,
+      "minX": -500.0,
+      "minY": -2000.0,
+      "maxX": 0.0,
+      "maxY": -1500.0,
+      "groundMinZ": 12.44,
+      "groundMaxZ": 25.28,
+      "tris": {
+        "Buildings": 1307,
+        "Green": 22,
+        "Paths": 250,
+        "Roads": 888,
+        "Ground": 627
+      },
+      "trisTotal": 3094
+    },
+    {
+      "name": "Chunk_m2_2",
+      "row": -2,
+      "col": 2,
+      "minX": 0.0,
+      "minY": -2000.0,
+      "maxX": 500.0,
+      "maxY": -1500.0,
+      "groundMinZ": 12.02,
+      "groundMaxZ": 25.19,
+      "tris": {
+        "Buildings": 735,
+        "Paths": 2,
+        "Roads": 1330,
+        "Ground": 644
+      },
+      "trisTotal": 2711
+    },
+    {
+      "name": "Chunk_m2_3",
+      "row": -2,
+      "col": 3,
+      "minX": 500.0,
+      "minY": -2000.0,
+      "maxX": 1000.0,
+      "maxY": -1500.0,
+      "groundMinZ": 20.98,
+      "groundMaxZ": 34.41,
+      "tris": {
+        "Buildings": 1290,
+        "Roads": 1335,
+        "Ground": 676
+      },
+      "trisTotal": 3301
+    },
+    {
+      "name": "Chunk_m1_0",
+      "row": -1,
+      "col": 0,
+      "minX": -1000.0,
+      "minY": -1500.0,
+      "maxX": -500.0,
+      "maxY": -1000.0,
+      "groundMinZ": 22.94,
+      "groundMaxZ": 33.82,
+      "tris": {
+        "Buildings": 1410,
+        "Green": 1012,
+        "Paths": 222,
+        "Roads": 1954,
+        "Ground": 640
+      },
+      "trisTotal": 5238
+    },
+    {
+      "name": "Chunk_m1_1",
+      "row": -1,
+      "col": 1,
+      "minX": -500.0,
+      "minY": -1500.0,
+      "maxX": 0.0,
+      "maxY": -1000.0,
+      "groundMinZ": 15.43,
+      "groundMaxZ": 27.96,
+      "tris": {
+        "Buildings": 1321,
+        "Paths": 178,
+        "Roads": 1132,
+        "Ground": 608
+      },
+      "trisTotal": 3239
+    },
+    {
+      "name": "Chunk_m1_2",
+      "row": -1,
+      "col": 2,
+      "minX": 0.0,
+      "minY": -1500.0,
+      "maxX": 500.0,
+      "maxY": -1000.0,
+      "groundMinZ": 16.74,
+      "groundMaxZ": 30.71,
+      "tris": {
+        "Buildings": 1350,
+        "Paths": 84,
+        "Roads": 1527,
+        "Ground": 624
+      },
+      "trisTotal": 3585
+    },
+    {
+      "name": "Chunk_m1_3",
+      "row": -1,
+      "col": 3,
+      "minX": 500.0,
+      "minY": -1500.0,
+      "maxX": 1000.0,
+      "maxY": -1000.0,
+      "groundMinZ": 22.3,
+      "groundMaxZ": 34.63,
+      "tris": {
+        "Buildings": 1373,
+        "Paths": 38,
+        "Roads": 1976,
+        "Ground": 656
+      },
+      "trisTotal": 4043
+    },
+    {
+      "name": "Chunk_0_0",
+      "row": 0,
+      "col": 0,
+      "minX": -1000.0,
+      "minY": -1000.0,
+      "maxX": -500.0,
+      "maxY": -500.0,
+      "groundMinZ": 27.8,
+      "groundMaxZ": 39.27,
+      "tris": {
+        "Buildings": 1028,
+        "Green": 1090,
+        "Paths": 62,
+        "Roads": 1376,
+        "Ground": 640
+      },
+      "trisTotal": 4196
+    },
+    {
+      "name": "Chunk_0_1",
+      "row": 0,
+      "col": 1,
+      "minX": -500.0,
+      "minY": -1000.0,
+      "maxX": 0.0,
+      "maxY": -500.0,
+      "groundMinZ": 21.51,
+      "groundMaxZ": 33.09,
+      "tris": {
+        "Buildings": 1282,
+        "Green": 824,
+        "Paths": 56,
+        "Roads": 1760,
+        "Ground": 608
+      },
+      "trisTotal": 4530
+    },
+    {
+      "name": "Chunk_0_2",
+      "row": 0,
+      "col": 2,
+      "minX": 0.0,
+      "minY": -1000.0,
+      "maxX": 500.0,
+      "maxY": -500.0,
+      "groundMinZ": 21.74,
+      "groundMaxZ": 36.3,
+      "tris": {
+        "Buildings": 1364,
+        "Paths": 16,
+        "Roads": 1334,
+        "Ground": 624
+      },
+      "trisTotal": 3338
+    },
+    {
+      "name": "Chunk_0_3",
+      "row": 0,
+      "col": 3,
+      "minX": 500.0,
+      "minY": -1000.0,
+      "maxX": 1000.0,
+      "maxY": -500.0,
+      "groundMinZ": 27.38,
+      "groundMaxZ": 37.0,
+      "tris": {
+        "Buildings": 1484,
+        "Paths": 114,
+        "Roads": 1247,
+        "Ground": 656
+      },
+      "trisTotal": 3501
+    },
+    {
+      "name": "Chunk_1_0",
+      "row": 1,
+      "col": 0,
+      "minX": -1000.0,
+      "minY": -500.0,
+      "maxX": -500.0,
+      "maxY": 0.0,
+      "groundMinZ": 33.09,
+      "groundMaxZ": 44.31,
+      "tris": {
+        "Buildings": 2382,
+        "Paths": 42,
+        "Roads": 866,
+        "Ground": 640
+      },
+      "trisTotal": 3930
+    },
+    {
+      "name": "Chunk_1_1",
+      "row": 1,
+      "col": 1,
+      "minX": -500.0,
+      "minY": -500.0,
+      "maxX": 0.0,
+      "maxY": 0.0,
+      "groundMinZ": 29.54,
+      "groundMaxZ": 38.58,
+      "tris": {
+        "Buildings": 1640,
+        "Green": 14,
+        "Roads": 862,
+        "Ground": 608
+      },
+      "trisTotal": 3124
+    },
+    {
+      "name": "Chunk_1_2",
+      "row": 1,
+      "col": 2,
+      "minX": 0.0,
+      "minY": -500.0,
+      "maxX": 500.0,
+      "maxY": 0.0,
+      "groundMinZ": 29.69,
+      "groundMaxZ": 40.89,
+      "tris": {
+        "Buildings": 700,
+        "Green": 1890,
+        "Roads": 1518,
+        "Ground": 6137,
+        "Bridges": 236
+      },
+      "trisTotal": 10481
+    },
+    {
+      "name": "Chunk_1_3",
+      "row": 1,
+      "col": 3,
+      "minX": 500.0,
+      "minY": -500.0,
+      "maxX": 1000.0,
+      "maxY": 0.0,
+      "groundMinZ": 32.83,
+      "groundMaxZ": 43.04,
+      "tris": {
+        "Buildings": 1042,
+        "Green": 510,
+        "Paths": 16,
+        "Roads": 2198,
+        "Ground": 40491,
+        "Bridges": 1018
+      },
+      "trisTotal": 45275
+    },
+    {
+      "name": "Chunk_2_m4",
+      "row": 2,
+      "col": -4,
+      "minX": -3000.0,
+      "minY": 0.0,
+      "maxX": -2500.0,
+      "maxY": 500.0,
+      "groundMinZ": 51.27,
+      "groundMaxZ": 62.78,
+      "tris": {
+        "Buildings": 1610,
+        "Roads": 1418,
+        "Ground": 660
+      },
+      "trisTotal": 3688
+    },
+    {
+      "name": "Chunk_2_m3",
+      "row": 2,
+      "col": -3,
+      "minX": -2500.0,
+      "minY": 0.0,
+      "maxX": -2000.0,
+      "maxY": 500.0,
+      "groundMinZ": 47.09,
+      "groundMaxZ": 62.23,
+      "tris": {
+        "Buildings": 1340,
+        "Paths": 80,
+        "Roads": 1200,
+        "Ground": 643
+      },
+      "trisTotal": 3263
+    },
+    {
+      "name": "Chunk_2_m2",
+      "row": 2,
+      "col": -2,
+      "minX": -2000.0,
+      "minY": 0.0,
+      "maxX": -1500.0,
+      "maxY": 500.0,
+      "groundMinZ": 45.78,
+      "groundMaxZ": 55.29,
+      "tris": {
+        "Buildings": 1416,
+        "Green": 29,
+        "Paths": 182,
+        "Roads": 923,
+        "Ground": 644
+      },
+      "trisTotal": 3194
+    },
+    {
+      "name": "Chunk_2_m1",
+      "row": 2,
+      "col": -1,
+      "minX": -1500.0,
+      "minY": 0.0,
+      "maxX": -1000.0,
+      "maxY": 500.0,
+      "groundMinZ": 43.99,
+      "groundMaxZ": 54.63,
+      "tris": {
+        "Buildings": 2572,
+        "Paths": 96,
+        "Roads": 907,
+        "Ground": 644
+      },
+      "trisTotal": 4219
+    },
+    {
+      "name": "Chunk_2_0",
+      "row": 2,
+      "col": 0,
+      "minX": -1000.0,
+      "minY": 0.0,
+      "maxX": -500.0,
+      "maxY": 500.0,
+      "groundMinZ": 36.85,
+      "groundMaxZ": 51.48,
+      "tris": {
+        "Buildings": 1465,
+        "Paths": 474,
+        "Roads": 1448,
+        "Water": 17,
+        "Ground": 643
+      },
+      "trisTotal": 4047
+    },
+    {
+      "name": "Chunk_2_1",
+      "row": 2,
+      "col": 1,
+      "minX": -500.0,
+      "minY": 0.0,
+      "maxX": 0.0,
+      "maxY": 500.0,
+      "groundMinZ": 34.37,
+      "groundMaxZ": 48.22,
+      "tris": {
+        "Buildings": 1188,
+        "Green": 866,
+        "Paths": 438,
+        "Roads": 759,
+        "Ground": 627
+      },
+      "trisTotal": 3878
+    },
+    {
+      "name": "Chunk_2_2",
+      "row": 2,
+      "col": 2,
+      "minX": 0.0,
+      "minY": 0.0,
+      "maxX": 500.0,
+      "maxY": 500.0,
+      "groundMinZ": 34.76,
+      "groundMaxZ": 49.01,
+      "tris": {
+        "Buildings": 930,
+        "Green": 5537,
+        "Paths": 20,
+        "Roads": 1092,
+        "Ground": 5820,
+        "Bridges": 2
+      },
+      "trisTotal": 13401
+    },
+    {
+      "name": "Chunk_2_3",
+      "row": 2,
+      "col": 3,
+      "minX": 500.0,
+      "minY": 0.0,
+      "maxX": 1000.0,
+      "maxY": 500.0,
+      "groundMinZ": 40.64,
+      "groundMaxZ": 48.47,
+      "tris": {
+        "Buildings": 1300,
+        "Green": 111,
+        "Paths": 232,
+        "Roads": 1032,
+        "Ground": 678
+      },
+      "trisTotal": 3353
+    },
+    {
+      "name": "Chunk_3_m4",
+      "row": 3,
+      "col": -4,
+      "minX": -3000.0,
+      "minY": 500.0,
+      "maxX": -2500.0,
+      "maxY": 1000.0,
+      "groundMinZ": 58.4,
+      "groundMaxZ": 71.54,
+      "tris": {
+        "Buildings": 842,
+        "Green": 971,
+        "Paths": 114,
+        "Roads": 720,
+        "Ground": 640
+      },
+      "trisTotal": 3287
+    },
+    {
+      "name": "Chunk_3_m3",
+      "row": 3,
+      "col": -3,
+      "minX": -2500.0,
+      "minY": 500.0,
+      "maxX": -2000.0,
+      "maxY": 1000.0,
+      "groundMinZ": 55.21,
+      "groundMaxZ": 70.83,
+      "tris": {
+        "Buildings": 1134,
+        "Green": 238,
+        "Paths": 416,
+        "Roads": 1042,
+        "Ground": 625
+      },
+      "trisTotal": 3455
+    },
+    {
+      "name": "Chunk_3_m2",
+      "row": 3,
+      "col": -2,
+      "minX": -2000.0,
+      "minY": 500.0,
+      "maxX": -1500.0,
+      "maxY": 1000.0,
+      "groundMinZ": 53.16,
+      "groundMaxZ": 63.51,
+      "tris": {
+        "Buildings": 1640,
+        "Green": 176,
+        "Paths": 184,
+        "Roads": 856,
+        "Ground": 623
+      },
+      "trisTotal": 3479
+    },
+    {
+      "name": "Chunk_3_m1",
+      "row": 3,
+      "col": -1,
+      "minX": -1500.0,
+      "minY": 500.0,
+      "maxX": -1000.0,
+      "maxY": 1000.0,
+      "groundMinZ": 49.89,
+      "groundMaxZ": 60.86,
+      "tris": {
+        "Buildings": 1238,
+        "Green": 912,
+        "Paths": 394,
+        "Roads": 808,
+        "Ground": 623
+      },
+      "trisTotal": 3975
+    },
+    {
+      "name": "Chunk_3_0",
+      "row": 3,
+      "col": 0,
+      "minX": -1000.0,
+      "minY": 500.0,
+      "maxX": -500.0,
+      "maxY": 1000.0,
+      "groundMinZ": 39.79,
+      "groundMaxZ": 59.12,
+      "tris": {
+        "Buildings": 1178,
+        "Green": 158,
+        "Paths": 338,
+        "Roads": 772,
+        "Ground": 644
+      },
+      "trisTotal": 3090
+    },
+    {
+      "name": "Chunk_3_1",
+      "row": 3,
+      "col": 1,
+      "minX": -500.0,
+      "minY": 500.0,
+      "maxX": 0.0,
+      "maxY": 1000.0,
+      "groundMinZ": 39.74,
+      "groundMaxZ": 51.95,
+      "tris": {
+        "Buildings": 1020,
+        "Green": 7728,
+        "Roads": 860,
+        "Ground": 7811,
+        "Bridges": 178
+      },
+      "trisTotal": 17597
+    },
+    {
+      "name": "Chunk_3_2",
+      "row": 3,
+      "col": 2,
+      "minX": 0.0,
+      "minY": 500.0,
+      "maxX": 500.0,
+      "maxY": 1000.0,
+      "groundMinZ": 44.96,
+      "groundMaxZ": 58.25,
+      "tris": {
+        "Buildings": 2948,
+        "Green": 6505,
+        "Paths": 74,
+        "Roads": 1058,
+        "Ground": 7320,
+        "Bridges": 94
+      },
+      "trisTotal": 17999
+    },
+    {
+      "name": "Chunk_3_3",
+      "row": 3,
+      "col": 3,
+      "minX": 500.0,
+      "minY": 500.0,
+      "maxX": 1000.0,
+      "maxY": 1000.0,
+      "groundMinZ": 47.09,
+      "groundMaxZ": 56.68,
+      "tris": {
+        "Buildings": 3145,
+        "Paths": 30,
+        "Roads": 1216,
+        "Ground": 676
+      },
+      "trisTotal": 5067
+    },
+    {
+      "name": "Chunk_4_m4",
+      "row": 4,
+      "col": -4,
+      "minX": -3000.0,
+      "minY": 1000.0,
+      "maxX": -2500.0,
+      "maxY": 1500.0,
+      "groundMinZ": 70.29,
+      "groundMaxZ": 91.74,
+      "tris": {
+        "Green": 2191,
+        "Paths": 280,
+        "Roads": 178,
+        "Water": 40,
+        "Ground": 660
+      },
+      "trisTotal": 3349
+    },
+    {
+      "name": "Chunk_4_m3",
+      "row": 4,
+      "col": -3,
+      "minX": -2500.0,
+      "minY": 1000.0,
+      "maxX": -2000.0,
+      "maxY": 1500.0,
+      "groundMinZ": 61.33,
+      "groundMaxZ": 80.09,
+      "tris": {
+        "Buildings": 120,
+        "Green": 565,
+        "Paths": 514,
+        "Roads": 454,
+        "Ground": 643
+      },
+      "trisTotal": 2296
+    },
+    {
+      "name": "Chunk_4_m2",
+      "row": 4,
+      "col": -2,
+      "minX": -2000.0,
+      "minY": 1000.0,
+      "maxX": -1500.0,
+      "maxY": 1500.0,
+      "groundMinZ": 60.36,
+      "groundMaxZ": 73.93,
+      "tris": {
+        "Buildings": 180,
+        "Paths": 278,
+        "Roads": 62,
+        "Ground": 644
+      },
+      "trisTotal": 1164
+    },
+    {
+      "name": "Chunk_4_m1",
+      "row": 4,
+      "col": -1,
+      "minX": -1500.0,
+      "minY": 1000.0,
+      "maxX": -1000.0,
+      "maxY": 1500.0,
+      "groundMinZ": 59.02,
+      "groundMaxZ": 73.64,
+      "tris": {
+        "Buildings": 700,
+        "Green": 1,
+        "Paths": 134,
+        "Roads": 320,
+        "Ground": 660
+      },
+      "trisTotal": 1815
+    }
+  ],
+  "trisTotal": 328076
+}
