@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 665637205290921594}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7650001, y: 0.40595025, z: -1.3500001}
+  m_LocalPosition: {x: 0.7650001, y: 0.40595022, z: -1.3500001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -97,7 +97,7 @@ Transform:
   m_GameObject: {fileID: 813048121332655861}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.7650001, y: 0.40595025, z: -1.3500001}
+  m_LocalPosition: {x: -0.7650001, y: 0.40595022, z: -1.3500001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -168,7 +168,7 @@ Transform:
   m_GameObject: {fileID: 1890635101828903756}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.7650001, y: 0.40594992, z: 1.3500001}
+  m_LocalPosition: {x: -0.7650001, y: 0.4059499, z: 1.3500001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -333,9 +333,12 @@ MonoBehaviour:
   brakeTorque: 4864
   maxSteerAngle: 33
   topSpeedKmh: 185
-  centerOfMass: {x: 0, y: 0.2959499, z: 0.041650027}
+  centerOfMass: {x: 0, y: 0.29594988, z: 0.041650027}
   antiRoll: 13680
   playerControlled: 0
+  twoWheeler: 0
+  leanPivot: {fileID: 0}
+  maxLean: 38
   throttle: 0
   steer: 0
   brake: 0
@@ -382,7 +385,7 @@ Transform:
   m_GameObject: {fileID: 5808364283421511463}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.7650001, y: 0.40594992, z: 1.3500001}
+  m_LocalPosition: {x: 0.7650001, y: 0.4059499, z: 1.3500001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -476,7 +479,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 74371a77c8b923840aac0468e49c4bb3, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.000000059604645
+      value: 0.000000029802322
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 74371a77c8b923840aac0468e49c4bb3, type: 3}
       propertyPath: m_LocalPosition.z
@@ -528,15 +531,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 74371a77c8b923840aac0468e49c4bb3, type: 3}
       propertyPath: m_LODs.Array.data[0].screenRelativeHeight
-      value: 0.35
+      value: 0.15
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 74371a77c8b923840aac0468e49c4bb3, type: 3}
       propertyPath: m_LODs.Array.data[1].screenRelativeHeight
-      value: 0.12
+      value: 0.05
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 74371a77c8b923840aac0468e49c4bb3, type: 3}
       propertyPath: m_LODs.Array.data[2].screenRelativeHeight
-      value: 0.02
+      value: 0.008
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
