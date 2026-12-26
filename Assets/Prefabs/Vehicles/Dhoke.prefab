@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 4632090058303164771}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.60000014, y: 0.3584002, z: -0.92000014}
+  m_LocalPosition: {x: 0.60000014, y: 0.3584002, z: -0.9200002}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -190,7 +190,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 3
   m_Size: {x: 1.7552054, y: 1.5916004, z: 3.3739517}
-  m_Center: {x: 0, y: 1.0842001, z: -0.16085012}
+  m_Center: {x: 0, y: 1.0842001, z: -0.16085014}
 --- !u!114 &4085104972365899481
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -226,9 +226,12 @@ MonoBehaviour:
   brakeTorque: 2528
   maxSteerAngle: 33
   topSpeedKmh: 110
-  centerOfMass: {x: 0, y: 0.24839999, z: -0.06085012}
+  centerOfMass: {x: 0, y: 0.24839999, z: -0.060850136}
   antiRoll: 7110
   playerControlled: 0
+  twoWheeler: 0
+  leanPivot: {fileID: 0}
+  maxLean: 38
   throttle: 0
   steer: 0
   brake: 0
@@ -417,7 +420,7 @@ Transform:
   m_GameObject: {fileID: 8380767222146723673}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.60000014, y: 0.3584002, z: -0.92000014}
+  m_LocalPosition: {x: -0.60000014, y: 0.3584002, z: -0.9200002}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -480,7 +483,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 85eca3e9497524e4ba4ffd8ef21a1e61, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -0.15999998
+      value: -0.16
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 85eca3e9497524e4ba4ffd8ef21a1e61, type: 3}
       propertyPath: m_LocalRotation.w
@@ -528,15 +531,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 85eca3e9497524e4ba4ffd8ef21a1e61, type: 3}
       propertyPath: m_LODs.Array.data[0].screenRelativeHeight
-      value: 0.35
+      value: 0.15
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 85eca3e9497524e4ba4ffd8ef21a1e61, type: 3}
       propertyPath: m_LODs.Array.data[1].screenRelativeHeight
-      value: 0.12
+      value: 0.05
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 85eca3e9497524e4ba4ffd8ef21a1e61, type: 3}
       propertyPath: m_LODs.Array.data[2].screenRelativeHeight
-      value: 0.02
+      value: 0.008
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
