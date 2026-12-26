@@ -265,6 +265,9 @@ MonoBehaviour:
   centerOfMass: {x: 0, y: 0.33089992, z: 0.05414993}
   antiRoll: 13230
   playerControlled: 0
+  twoWheeler: 0
+  leanPivot: {fileID: 0}
+  maxLean: 38
   throttle: 0
   steer: 0
   brake: 0
@@ -528,15 +531,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: f61588d1461d94e45974174ba7bb7a7f, type: 3}
       propertyPath: m_LODs.Array.data[0].screenRelativeHeight
-      value: 0.35
+      value: 0.15
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: f61588d1461d94e45974174ba7bb7a7f, type: 3}
       propertyPath: m_LODs.Array.data[1].screenRelativeHeight
-      value: 0.12
+      value: 0.05
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: f61588d1461d94e45974174ba7bb7a7f, type: 3}
       propertyPath: m_LODs.Array.data[2].screenRelativeHeight
-      value: 0.02
+      value: 0.008
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
