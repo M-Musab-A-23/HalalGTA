@@ -140,6 +140,7 @@ public class TrafficSpawner : MonoBehaviour
             agent.seed = rng.Next(1, int.MaxValue);
             agent.mainRoadsOnly = entry.mainRoadsOnly;
             agent.target = entry.mainRoadsOnly ? node.PickNext(rng, true) : node.next[0];
+            if (Application.isPlaying && !go.GetComponent<SeatedDriver>()) go.AddComponent<SeatedDriver>();
             spawned.Add(agent);
             used.Add(p);
         }
