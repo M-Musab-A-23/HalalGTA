@@ -106,7 +106,9 @@ public class VehicleLights : MonoBehaviour
         SetEmission(white, WarmWhite, headlights ? 3.5f : reversing ? 1.5f : 0f);
         SetEmission(red, BrakeRed, braking ? 4f : headlights ? 1.2f : 0f);
         SetEmission(amber, Amber, blinkOn ? 3f : 0f);
-        foreach (var b in beams) b.enabled = headlights;
+        // real light from the beams only for the player's car and cars near the camera (40 cars x 2 spots is too much)
+        bool near = car.playerControlled || (Camera.main && (Camera.main.transform.position - transform.position).sqrMagnitude < 70f * 70f);
+        foreach (var b in beams) b.enabled = headlights && near;
         bool left = blinkOn && (indicator == Indicator.Left || indicator == Indicator.Hazard);
         bool right = blinkOn && (indicator == Indicator.Right || indicator == Indicator.Hazard);
         for (int i = 0; i < blinkers.Length; i++) blinkers[i].enabled = i % 2 == 0 ? left : right;
