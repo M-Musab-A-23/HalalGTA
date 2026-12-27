@@ -28,8 +28,7 @@ public class PedestrianWalker : MonoBehaviour
 
     WalkNode previous;
     System.Random rng;
-    Transform thighL, thighR, shinL, shinR, armL, armR, foreL, foreR, hips;
-    Vector3 hipsRest;
+    PersonRig rig;
     float stride;
     static readonly Collider[] near = new Collider[32];
 
@@ -40,12 +39,8 @@ public class PedestrianWalker : MonoBehaviour
     {
         if (rng != null) return;
         rng = new System.Random(seed == 0 ? GetInstanceID() : seed);
-        var all = GetComponentsInChildren<Transform>(true);
-        Transform Find(string n) => System.Array.Find(all, t => t.name == n || t.name.StartsWith(n + "."));
-        hips = Find("Hips"); thighL = Find("Thigh_L"); thighR = Find("Thigh_R"); shinL = Find("Shin_L"); shinR = Find("Shin_R");
-        armL = Find("UpperArm_L"); armR = Find("UpperArm_R"); foreL = Find("LowerArm_L"); foreR = Find("LowerArm_R");
-        if (hips) hipsRest = hips.localPosition;
-        stride = 1.35f * (hips ? Mathf.Max(0.6f, hips.position.y - transform.position.y) / 0.92f : 1f);
+        rig = new PersonRig(transform);
+        stride = 1.35f * rig.Size;
         var body = GetComponent<Rigidbody>();
         body.isKinematic = true;
         body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -62,7 +57,7 @@ public class PedestrianWalker : MonoBehaviour
         Vector3 pos = transform.position;
         Vector3 to = target.transform.position - pos;
         to.y = 0f;
-        if (to.magnitude < 0.4f)
+        if (to.magnitude < (PlayerStandsAt(target.transform.position) ? 1.4f : 0.4f))
         {
             var next = Choose();
             if (next && target.IsCrossing(next) && !CrossingClear(target.transform.position, next.transform.position))
@@ -81,14 +76,87 @@ public class PedestrianWalker : MonoBehaviour
             to.y = 0f;
         }
         Waiting = false;
+        if (VehicleInTheWay(to.normalized, dt)) { Pose(0f); return; }
         float move = Mathf.Min(speed * dt, to.magnitude);
-        Vector3 step = to.normalized * move;
+        Vector3 step = RoundThePlayer(to.normalized) * move;
+        if (step == Vector3.zero) { Pose(0f); return; }
         Vector3 p = pos + step;
         p.y = Ground(p, pos.y);
         transform.position = p;
         Face(step);
         Walked += move;
         Pose(Walked);
+    }
+
+    static bool PlayerStandsAt(Vector3 p)
+    {
+        var player = PlayerCharacter.Current;
+        if (!player || !player.OnFoot) return false;
+        Vector3 d = player.transform.position - p;
+        return Mathf.Abs(d.y) < 2f && d.x * d.x + d.z * d.z < 1f;
+    }
+
+    /// <summary>
+    /// Steps aside for the player: bends the way ahead to the free side while passing, backs off when
+    /// they come right up, and stands still if a house leaves no room.
+    /// </summary>
+    Vector3 RoundThePlayer(Vector3 dir)
+    {
+        var player = PlayerCharacter.Current;
+        if (!player || !player.OnFoot) return dir;
+        Vector3 rel = player.transform.position - transform.position;
+        if (Mathf.Abs(rel.y) > 2f) return dir;
+        rel.y = 0f;
+        float d = rel.magnitude;
+        if (d > 2.6f) return dir;
+        Vector3 right = Vector3.Cross(Vector3.up, dir), way = dir;
+        float ahead = Vector3.Dot(rel, dir), aside = Vector3.Dot(rel, right);
+        const float room = 0.85f;                                         // middle to middle while passing
+        if (d < 0.65f) way = d > 0.01f ? -rel / d : right;                // too close: give ground
+        else if (ahead > -0.2f && Mathf.Abs(aside) < room)
+        {
+            float side = aside > 0f ? -1f : 1f;
+            if (Mathf.Abs(aside) < 0.1f) side = -1f;                      // dead ahead: pass on the left
+            float need = room - Mathf.Abs(aside);
+            way = (dir * Mathf.Max(0.15f, ahead - 0.5f) + right * side * (need + 0.25f)).normalized;
+        }
+        if (way == dir) return dir;
+        if (!HouseAt(way)) return way;
+        Vector3 other = way - 2f * Vector3.Dot(way, right) * right;       // the other side instead
+        return HouseAt(other) || d < 0.95f && Vector3.Dot(other, rel) > 0f ? Vector3.zero : other;
+    }
+
+    bool HouseAt(Vector3 way)
+    {
+        int n = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up + way * 0.35f, 0.3f, near, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++) if (near[i].name.EndsWith("_Buildings")) return true;
+        return false;
+    }
+
+    float vehicleCheck, vehicleWait;
+    bool vehicleAhead;
+
+    /// <summary>
+    /// A vehicle the player drives or left on the footway: wait for it, and turn round if it stays. (AI
+    /// cars keep off the footways and stop for people on crossings.)
+    /// </summary>
+    bool VehicleInTheWay(Vector3 dir, float dt)
+    {
+        if ((vehicleCheck -= dt) <= 0f)
+        {
+            vehicleCheck = 0.2f;
+            vehicleAhead = false;
+            int n = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.9f + dir * 0.9f, 0.4f, near, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n && !vehicleAhead; i++)
+            {
+                var body = near[i].attachedRigidbody;
+                vehicleAhead = body && !body.isKinematic && !body.GetComponent<TrafficAgent>();
+            }
+        }
+        if (!vehicleAhead) { vehicleWait = 0f; return false; }
+        vehicleWait += dt;
+        if (vehicleWait > 2.5f && previous) { (previous, target) = (target, previous); vehicleWait = 0f; vehicleCheck = 0f; }
+        return true;
     }
 
     WalkNode Choose()
@@ -150,21 +218,7 @@ public class PedestrianWalker : MonoBehaviour
     /// <summary>Walk cycle: one full cycle per two strides of distance.</summary>
     void Pose(float walked)
     {
-        float ph = walked / stride * Mathf.PI;
-        float s = Mathf.Sin(ph), amp = walked > 0f ? 1f : 0f;
-        Swing(thighL, legSwing * s * amp);
-        Swing(thighR, -legSwing * s * amp);
-        Swing(shinL, Mathf.Max(0f, -Mathf.Cos(ph)) * legSwing * 1.1f * amp);
-        Swing(shinR, Mathf.Max(0f, Mathf.Cos(ph)) * legSwing * 1.1f * amp);
-        Swing(armL, -armSwing * s * amp);
-        Swing(armR, armSwing * s * amp);
-        Swing(foreL, -10f * amp);
-        Swing(foreR, -10f * amp);
-        if (hips) hips.localPosition = hipsRest + Vector3.up * (0.02f * Mathf.Abs(Mathf.Cos(ph)) * amp);
-    }
-
-    static void Swing(Transform t, float deg)
-    {
-        if (t) t.localRotation = Quaternion.Euler(deg, 0f, 0f);
+        float amp = walked > 0f ? 1f : 0f;
+        rig.Pose(walked / stride * Mathf.PI, legSwing * amp, legSwing * 1.1f * amp, armSwing * amp, 10f * amp, 0f, 0.02f * amp);
     }
 }
