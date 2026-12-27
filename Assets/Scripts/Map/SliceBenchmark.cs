@@ -28,6 +28,7 @@ public class SliceBenchmark : MonoBehaviour
 
     string outDir;
     readonly List<Segment> results = new();
+    readonly StringBuilder slowLog = new();
 
     void Awake()
     {
@@ -40,6 +41,9 @@ public class SliceBenchmark : MonoBehaviour
         Application.targetFrameRate = -1;
         // Stop the chase camera and the player input fighting the benchmark camera.
         foreach (var f in FindObjectsByType<CarCameraFollow>(FindObjectsSortMode.None)) f.enabled = false;
+        foreach (var f in FindObjectsByType<FootCamera>(FindObjectsSortMode.None)) f.enabled = false;
+        foreach (var d in FindObjectsByType<PlayerDriver>(FindObjectsSortMode.None)) d.enabled = false;
+        foreach (var p in FindObjectsByType<PlayerCharacter>(FindObjectsSortMode.None)) p.acceptInput = false;
         StartCoroutine(Run());
     }
 
@@ -60,6 +64,9 @@ public class SliceBenchmark : MonoBehaviour
     {
         // The road network is built by SliceNetwork in its Awake; wait one frame so it exists.
         yield return null;
+        // Street detail (paint, trees, lamps) builds a few milliseconds per frame after loading: wait for it.
+        float waitFrom = Time.realtimeSinceStartup;
+        while (StreetDetail.Instance && !StreetDetail.Instance.Ready && Time.realtimeSinceStartup - waitFrom < 60f) yield return null;
         var cam = Camera.main;
         if (cam == null) { Finish("no main camera", 3); yield break; }
         float h = halfSize * 0.85f;
@@ -101,6 +108,8 @@ public class SliceBenchmark : MonoBehaviour
             {
                 yield return null;
                 seg.frameMs.Add(Time.unscaledDeltaTime * 1000f);
+                if (Time.unscaledDeltaTime > 0.033f && slowLog.Length < 3000)
+                    slowLog.Append($" {seg.name.Split(' ')[^2]}@{travelled:0}m/{Time.realtimeSinceStartup:0}s:{Time.unscaledDeltaTime * 1000f:0}");
                 travelled += driveSpeed * Time.unscaledDeltaTime;
                 var (p, dir) = Along(pts, Mathf.Min(travelled, length));
                 float y = float.IsNaN(p.y) ? GroundY(p.x, p.z) : p.y;
@@ -111,6 +120,39 @@ public class SliceBenchmark : MonoBehaviour
                 if (!shot && travelled > length * 0.5f) { Shot(results.Count); shot = true; }
             }
             results.Add(seg);
+        }
+
+        // Night: the second route again after dark (lit windows and signs, street lamps, headlights).
+        if (DayNight.Current && routes.Count > 1)
+        {
+            DayNight.Current.fixedHour = 21.5f;
+            float nightFrom = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - nightFrom < 2f) yield return null;
+            var (rname, pts) = routes[1];
+            var seg = new Segment { name = "Night: " + rname, frameMs = new List<float>() };
+            float length = 0;
+            for (int i = 1; i < pts.Count; i++) length += Vector3.Distance(Flat(pts[i - 1]), Flat(pts[i]));
+            length = Mathf.Min(length, 900f);
+            float travelled = 0, lastY = float.NaN;
+            Vector3 look = Vector3.forward;
+            bool shot = false;
+            while (travelled < length)
+            {
+                yield return null;
+                seg.frameMs.Add(Time.unscaledDeltaTime * 1000f);
+                if (Time.unscaledDeltaTime > 0.033f && slowLog.Length < 3000)
+                    slowLog.Append($" {seg.name.Split(' ')[^2]}@{travelled:0}m/{Time.realtimeSinceStartup:0}s:{Time.unscaledDeltaTime * 1000f:0}");
+                travelled += driveSpeed * Time.unscaledDeltaTime;
+                var (p, dir) = Along(pts, Mathf.Min(travelled, length));
+                float y = float.IsNaN(p.y) ? GroundY(p.x, p.z) : p.y;
+                if (float.IsNaN(y)) y = float.IsNaN(lastY) ? 0f : lastY;
+                lastY = float.IsNaN(lastY) ? y : Mathf.Lerp(lastY, y, 0.3f);
+                look = Vector3.Slerp(look, dir, 0.08f);
+                cam.transform.SetPositionAndRotation(new Vector3(p.x, lastY + 2f, p.z), Quaternion.LookRotation(look + Vector3.down * 0.03f));
+                if (!shot && travelled > length * 0.5f) { Shot(results.Count); shot = true; }
+            }
+            results.Add(seg);
+            DayNight.Current.fixedHour = -1f;
         }
 
         // Worst case: high corner views with the whole slice in the frustum.
@@ -136,6 +178,21 @@ public class SliceBenchmark : MonoBehaviour
     }
 
     Dictionary<TrafficAgent, Vector3> agentsAtStart = new();
+
+    // Longest time each AI car stood within 5 m of one spot, whatever the reason.
+    readonly Dictionary<TrafficAgent, (Vector3 at, float since)> stood = new();
+    readonly HashSet<TrafficAgent> longStops = new();
+    void FixedUpdate()
+    {
+        foreach (var a in agentsAtStart.Keys)
+        {
+            if (!a) continue;
+            Vector3 p = a.transform.position;
+            if (!stood.TryGetValue(a, out var s) || (p - s.at).sqrMagnitude > 25f) stood[a] = (p, Time.time);
+            else if (Time.time - s.since > 60f && longStops.Add(a))
+                Debug.Log($"Standing for a minute: {a.name} at {p:F1}, wants {a.DesiredSpeedKmh:0} km/h, target {(a.target ? a.target.name : "-")}");
+        }
+    }
 
     static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
@@ -211,6 +268,7 @@ public class SliceBenchmark : MonoBehaviour
             string verdict = avgFps >= 45 ? "GOOD (>= 45 fps avg)" : avgFps >= 30 ? "OK (30-45 fps avg)" : "TOO SLOW (< 30 fps avg)";
             sb.AppendLine("VERDICT: " + verdict);
         }
+        if (slowLog.Length > 0) sb.AppendLine("Slow frames (route@metres/seconds since start:ms):" + slowLog);
         sb.AppendLine($"Memory: total allocated {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576} MB");
 
         // Evidence that AI traffic really ran in the built player during the measurement.
@@ -221,7 +279,7 @@ public class SliceBenchmark : MonoBehaviour
             float avg = agents.Average(a => a.GetComponent<CarController>() ? a.GetComponent<CarController>().SpeedKmh : 0f);
             var spawner = FindFirstObjectByType<TrafficSpawner>();
             sb.AppendLine($"Traffic: {agents.Length} AI cars, {moved}/{agentsAtStart.Count} moved more than 100 m during the run, " +
-                          $"average speed now {avg:0} km/h" +
+                          $"average speed now {avg:0} km/h, {longStops.Count} stood in one place for a minute" +
                           (spawner ? $"; recycled {spawner.LeftMapCount} left map, {spawner.StuckCount} stuck, {spawner.DeadEndCount} out of lane" : ""));
         }
         else sb.AppendLine("Traffic: none in this scene");
