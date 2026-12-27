@@ -1,6 +1,7 @@
+param([string]$Player = 'Builds/MargallaDrive')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$player = Join-Path $root 'Builds/Windows'
+$player = Join-Path $root $Player
 if (!(Test-Path (Join-Path $player 'MargallaDrive.exe'))) { throw 'Build the Windows player first.' }
 $destination = Join-Path $root 'Builds/Portable'
 New-Item -ItemType Directory -Force $destination | Out-Null
