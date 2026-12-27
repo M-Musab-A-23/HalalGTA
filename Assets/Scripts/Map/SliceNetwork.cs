@@ -41,6 +41,7 @@ public class SliceNetwork : MonoBehaviour
 
     void Awake()
     {
+        SeatedDriver.Models = people;           // drivers for the cars come from the same people
         if (!buildOnAwake || !Application.isPlaying) return;
         var t = Time.realtimeSinceStartup;
         Build(null, null, true);
@@ -378,8 +379,8 @@ public static class SliceLanes
             foreach (var k in new[] { e.startKey, e.endKey })
                 degree[k] = degree.TryGetValue(k, out var d) ? d + 1 : 1;
 
-        // Dead ends: a vertex with one edge, then back along chains of degree-2 vertices (a cul-de-sac
-        // made of several OSM ways). Lanes heading into one need a U-turn a car cannot make on a
+        // Dead ends: a vertex with one edge, then back over every vertex whose edges all but one lead to
+        // dead ends, so a cul-de-sac with side branches counts as a whole (Street 61 is one). Lanes heading into one need a U-turn a car cannot make on a
         // 6 m street, so traffic is not routed into them and no car spawns on them.
         // One-way carriageways that leave the map are joined to their opposite carriageway at the
         // edge (see below), so their map-edge ends are not dead ends.
@@ -393,9 +394,14 @@ public static class SliceLanes
         for (bool grew = true; grew;)
         {
             grew = false;
+            var live = new Dictionary<string, int>();                 // edges that lead somewhere, per vertex
             foreach (var e in edges)
-                foreach (var (a, b) in new[] { (e.startKey, e.endKey), (e.endKey, e.startKey) })
-                    if (deadKeys.Contains(a) && degree[b] == 2 && deadKeys.Add(b)) grew = true;
+            {
+                if (!deadKeys.Contains(e.endKey)) live[e.startKey] = live.TryGetValue(e.startKey, out var x) ? x + 1 : 1;
+                if (!deadKeys.Contains(e.startKey)) live[e.endKey] = live.TryGetValue(e.endKey, out var y) ? y + 1 : 1;
+            }
+            foreach (var kv in degree)
+                if (kv.Value > 1 && !onewayEdgeEnds.Contains(kv.Key) && (!live.TryGetValue(kv.Key, out var n) || n <= 1) && deadKeys.Add(kv.Key)) grew = true;
         }
         bool SpurEdge(Edge e) => deadKeys.Contains(e.startKey) || deadKeys.Contains(e.endKey);
 
