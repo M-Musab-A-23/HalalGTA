@@ -64,7 +64,7 @@ public static class DistrictBuilder
         CreatePlayer(pickup,delivery);
 
         EditorSceneManager.SaveScene(scene, ScenePath);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath,true) };
+        if (!System.Array.Exists(EditorBuildSettings.scenes, s => s.path == ScenePath)) EditorBuildSettings.scenes = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Append(EditorBuildSettings.scenes, new EditorBuildSettingsScene(ScenePath,true)));   // keep the other scenes and their order
         AssetDatabase.SaveAssets();
     }
 
