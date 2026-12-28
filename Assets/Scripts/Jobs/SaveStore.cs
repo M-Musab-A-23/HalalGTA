@@ -31,7 +31,9 @@ public class SaveData
 /// The save file: JSON in Application.persistentDataPath (margalla_save.json; margalla_save_editor.json
 /// when playing in the editor, so trying things there leaves the game's save alone). Written to a
 /// temporary file first, which then replaces the old one, so a crash mid-write cannot leave half a save.
-/// A missing or unreadable file gives a fresh start, never an error; an unreadable one is kept as .bad.
+/// A missing or unreadable file gives a fresh start, never an error; an unreadable one is kept as .bad
+/// (.bad.2, .bad.3... when there is one already). The last good save before the current one is kept as
+/// .bak, and Restore brings it back.
 /// The path can be set with -margalla-save "file", or by tests through PathOverride.
 /// </summary>
 public static class SaveStore
@@ -56,22 +58,45 @@ public static class SaveStore
     /// <summary>The frame-rate benchmark plays no jobs and neither reads nor writes the save.</summary>
     public static bool Allowed(string[] args) => Array.IndexOf(args, "-margalla-bench") < 0;
 
+    /// <summary>What a load found.</summary>
+    public enum Status { Missing, Loaded, Repaired, Unreadable }
+
+    public static string BackupOf(string path) => path + ".bak";
+
     /// <summary>Reads the save; anything wrong with it gives the starting values. Note says what happened.</summary>
-    public static SaveData Load(string path, out string note)
+    public static SaveData Load(string path, out string note) => Load(path, out _, out _, out note);
+
+    /// <summary>The same, with what was found and the name of the copy an unreadable save was kept as (null: none).</summary>
+    public static SaveData Load(string path, out Status status, out string badCopy, out string note)
     {
+        var d = Read(path, out status, out string why);
+        badCopy = null;
+        if (status == Status.Unreadable)
+        {
+            badCopy = Keep(path);
+            note = $"the save could not be read{(why != null ? $" ({why})" : "")}, starting fresh{(badCopy != null ? $" (kept as {System.IO.Path.GetFileName(badCopy)})" : "")}";
+        }
+        else note = status switch
+        {
+            Status.Missing => "no save yet, starting fresh",
+            Status.Repaired => "loaded, values out of range set back within it",
+            _ => "loaded",
+        };
+        return d;
+    }
+
+    /// <summary>Reads a save file without touching anything on disk.</summary>
+    static SaveData Read(string path, out Status status, out string why)
+    {
+        why = null;
         try
         {
-            if (!File.Exists(path)) { note = "no save yet, starting fresh"; return new SaveData(); }
+            if (!File.Exists(path)) { status = Status.Missing; return new SaveData(); }
             string text = File.ReadAllText(path);
             SaveData d = null;
             try { d = string.IsNullOrWhiteSpace(text) ? null : JsonUtility.FromJson<SaveData>(text); }
             catch (Exception) { d = null; }
-            if (d == null || d.version < 1 || !text.TrimStart().StartsWith("{"))
-            {
-                Keep(path);
-                note = "the save could not be read, starting fresh (kept as .bad)";
-                return new SaveData();
-            }
+            if (d == null || d.version < 1 || !text.TrimStart().StartsWith("{")) { status = Status.Unreadable; return new SaveData(); }
             d.giving ??= new Giving();
             d.prayersDone ??= Array.Empty<string>();
             bool fixedUp = d.wallet < 0 || d.trust < Trust.Min || d.trust > Trust.Max || d.jobsDone < 0 || d.nextRoute < 0
@@ -90,19 +115,57 @@ public static class SaveStore
             d.prayedAtMasjid = Math.Clamp(d.prayedAtMasjid, 0, d.prayed);
             d.ambulanceRuns = Math.Max(0, d.ambulanceRuns); d.rescues = Math.Max(0, d.rescues);
             d.communityJobs = Math.Max(0, d.communityJobs); d.missionsFailed = Math.Max(0, d.missionsFailed);
-            note = fixedUp ? "loaded, values out of range set back within it" : "loaded";
+            status = fixedUp ? Status.Repaired : Status.Loaded;
             return d;
         }
         catch (Exception e)
         {
-            note = "the save could not be read (" + e.GetType().Name + "), starting fresh";
+            why = e.GetType().Name;
+            status = Status.Unreadable;
             return new SaveData();
         }
     }
 
-    static void Keep(string path)
+    static bool Good(string path) { Read(path, out var s, out _); return s is Status.Loaded or Status.Repaired; }
+
+    /// <summary>There is a last good save that loads.</summary>
+    public static bool CanRestore(string path) => Good(BackupOf(path));
+
+    /// <summary>Puts the last good save back in place of the current one. False when there is none that loads.</summary>
+    public static bool Restore(string path)
     {
-        try { File.Copy(path, path + ".bad", true); } catch (Exception) { }
+        if (!CanRestore(path)) return false;
+        try { File.Copy(BackupOf(path), path, true); return true; }
+        catch (Exception) { return false; }
+    }
+
+    /// <summary>Sets the last good save aside (.bak.old, numbered), so a fresh start does not write over it.</summary>
+    public static void SetBackupAside(string path)
+    {
+        try
+        {
+            if (!File.Exists(BackupOf(path))) return;
+            string name = BackupOf(path) + ".old";
+            for (int i = 2; File.Exists(name); i++) name = $"{BackupOf(path)}.old.{i}";
+            File.Move(BackupOf(path), name);
+        }
+        catch (Exception) { }
+    }
+
+    /// <summary>Copies an unreadable save to .bad, or the next free number. An earlier copy is never written over; the same file is not copied twice.</summary>
+    static string Keep(string path)
+    {
+        try
+        {
+            byte[] now = File.ReadAllBytes(path);
+            for (int i = 1; ; i++)
+            {
+                string name = i == 1 ? path + ".bad" : $"{path}.bad.{i}";
+                if (!File.Exists(name)) { File.WriteAllBytes(name, now); return name; }
+                if (System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(name), now)) return name;
+            }
+        }
+        catch (Exception) { return null; }
     }
 
     /// <summary>Writes the save: whole new file next to the old, then swapped in. False and why on failure.</summary>
@@ -117,7 +180,8 @@ public static class SaveStore
             File.WriteAllText(tmp, JsonUtility.ToJson(d, true));
             if (File.Exists(path))
             {
-                try { File.Replace(tmp, path, null); }
+                // the save being replaced becomes the last good one, unless it cannot be read
+                try { File.Replace(tmp, path, Good(path) ? BackupOf(path) : null); }
                 catch (PlatformNotSupportedException) { File.Copy(tmp, path, true); File.Delete(tmp); }
             }
             else File.Move(tmp, path);
