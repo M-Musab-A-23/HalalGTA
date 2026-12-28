@@ -40,6 +40,7 @@ public static class VehiclePrefabBuilder
             string fbx = $"{ArtRoot}/{name}/{name}.fbx";
             if (name == "Kit" || !File.Exists(fbx)) continue;
             RemapTransparentMaterials(fbx);
+            SideLamps();
             Build(name, fbx);
         }
         AssetDatabase.SaveAssets();
@@ -113,6 +114,24 @@ public static class VehiclePrefabBuilder
             changed = true;
         }
         if (changed) importer.SaveAndReimport();
+    }
+
+    /// <summary>The amber lamps use the shader that lights left and right apart (VehicleLights sets the side).</summary>
+    public static void SideLamps()
+    {
+        var shader = Shader.Find("Margalla/Side lamp");
+        foreach (var n in new[] { "LED amber", "Lamp lens amber" })
+        {
+            var m = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialRoot}/{n}.mat");
+            if (!m || m.shader == shader) continue;
+            int queue = m.renderQueue;
+            m.shader = shader;
+            m.renderQueue = queue;
+            m.SetColor("_EmissionColor", new Color(1f, 0.45f, 0f));
+            m.SetVector("_Lit", Vector4.zero);
+            EditorUtility.SetDirty(m);
+        }
+        AssetDatabase.SaveAssets();
     }
 
     static void Build(string name, string fbx)
