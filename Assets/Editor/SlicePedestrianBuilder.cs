@@ -217,6 +217,19 @@ public static class SlicePedestrianBuilder
         Check(hits == 0, $"no car passes within 2 m of a pedestrian above 8 km/h ({hits})");
         foreach (var n in hitNotes) log.AppendLine($"INFO    near miss: {n}");
         Check(stuck <= walkers.Count / 10, $"few pedestrians stuck: {stuck} (allow {walkers.Count / 10})");
+        // The visible body stays with its collider (a wrong axis once threw it 2 m ahead at every step).
+        float adrift = 0f;
+        foreach (var w in walkers)
+        {
+            for (int k = 0; k < 40; k++)
+            {
+                w.Step(dt);
+                var hipsAt = w.GetComponentsInChildren<Transform>().First(t => t.name.StartsWith("Hips")).position - w.transform.position;
+                hipsAt.y = 0f;
+                adrift = Mathf.Max(adrift, hipsAt.magnitude);
+            }
+        }
+        Check(adrift < 0.1f, $"every body stays with its walker (at most {adrift * 100f:0} cm apart)");
         // Standing up: the top of every person must be at least 1.2 m above their feet.
         int lying = walkers.Count(w =>
         {
