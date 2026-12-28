@@ -24,6 +24,16 @@ public static class PrayerTimes
 
     /// <summary>Islamabad: the map's origin, Pakistan Standard Time.</summary>
     public const double Latitude = 33.71952, Longitude = 73.06534, TimeZone = 5.0;
+    /// <summary>The way to the Kaaba from here, in degrees from north (great circle): a little south of west.</summary>
+    public static readonly float Qibla = Bearing(Latitude, Longitude, 21.4225, 39.8262);
+
+    static float Bearing(double lat1, double lon1, double lat2, double lon2)
+    {
+        double r = Math.PI / 180, d = (lon2 - lon1) * r;
+        double y = Math.Sin(d) * Math.Cos(lat2 * r), x = Math.Cos(lat1 * r) * Math.Sin(lat2 * r) - Math.Sin(lat1 * r) * Math.Cos(lat2 * r) * Math.Cos(d);
+        return (float)((Math.Atan2(y, x) / r + 360) % 360);
+    }
+
     public const double FajrAngle = 18.0, IshaAngle = 18.0, RiseSetAngle = 0.833;
 
     /// <summary>One day's times, in hours after local midnight (Sunrise is not a prayer, but ends Fajr).</summary>
