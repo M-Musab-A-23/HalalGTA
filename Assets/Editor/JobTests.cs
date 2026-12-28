@@ -66,7 +66,7 @@ public static partial class JobTests
         if (realBefore == null) { firstRun = DateTime.Now; realBefore = RealSaves(); }
         Directory.CreateDirectory(Folder);
         SaveStore.PathOverride = TestSave;
-        foreach (var f in new[] { TestSave, TestSave + ".tmp", TestSave + ".bad" }) if (File.Exists(f)) File.Delete(f);
+        foreach (var f in Directory.GetFiles(Path.GetDirectoryName(TestSave), Path.GetFileName(TestSave) + "*")) File.Delete(f);      // with .tmp, .bak and .bad copies
     }
 
     static JobBoard OpenMap(out PlayerDriver driver, out SliceNetwork net, out CarController own)
@@ -583,6 +583,36 @@ public static partial class JobTests
             b = SaveStore.Load(path, out note);
             Check(b.trust == Trust.Start, $"a file with only a byte order mark and {{}}: \"{note}\"");
 
+            // what was found, the numbered copies, and the last good save
+            void Clean() { foreach (var x in Directory.GetFiles(Path.GetDirectoryName(path), Path.GetFileName(path) + "*")) File.Delete(x); }
+            Clean();
+            SaveStore.Load(path, out var status, out string badCopy, out note);
+            Check(status == SaveStore.Status.Missing && badCopy == null && !SaveStore.CanRestore(path) && !SaveStore.Restore(path), $"no file, no backup: {status}, nothing to restore");
+            File.WriteAllText(path, "first broken save");
+            SaveStore.Load(path, out status, out badCopy, out _);
+            string one = badCopy;
+            File.WriteAllText(path, "");
+            SaveStore.Load(path, out var emptyStatus, out badCopy, out _);
+            string two = badCopy;
+            SaveStore.Load(path, out _, out string again, out _);
+            Check(status == SaveStore.Status.Unreadable && emptyStatus == SaveStore.Status.Unreadable && one == path + ".bad" && two == path + ".bad.2" && again == two && File.ReadAllText(one) == "first broken save",
+                  $"a corrupt and an empty save are {status}; the first copy is never written over: {Path.GetFileName(one)}, {Path.GetFileName(two)}");
+            Clean();
+            SaveStore.Save(new SaveData { wallet = 100, jobsDone = 1 }, path, out _);
+            Check(!File.Exists(SaveStore.BackupOf(path)), "the first save has nothing to back up");
+            SaveStore.Save(new SaveData { wallet = 200, jobsDone = 2 }, path, out _);
+            Check(SaveStore.CanRestore(path) && SaveStore.Load(SaveStore.BackupOf(path), out _).wallet == 100, "each save keeps the one before it as .bak");
+            File.WriteAllText(path, "broken");
+            SaveStore.Save(new SaveData { wallet = 0 }, path, out _);
+            Check(SaveStore.Load(SaveStore.BackupOf(path), out _).wallet == 100, "an unreadable save never becomes the backup");
+            File.WriteAllText(path, "broken");
+            Check(SaveStore.Restore(path), "the backup is put back");
+            b = SaveStore.Load(path, out status, out _, out _);
+            Check(status == SaveStore.Status.Loaded && b.wallet == 100 && b.jobsDone == 1, $"and loads: Rs {b.wallet}, {b.jobsDone} job");
+            File.WriteAllText(SaveStore.BackupOf(path), "broken too");
+            Check(!SaveStore.CanRestore(path) && !SaveStore.Restore(path) && SaveStore.Load(path, out _).wallet == 100, "a backup that cannot be read is not offered and not used");
+            Clean();
+
             // the game: load at start, save after a delivery and on quit, start again where it left off
             File.Delete(path);
             var board = OpenMap(out var d2, out var net, out _);
@@ -617,7 +647,7 @@ public static partial class JobTests
         finally
         {
             Application.logMessageReceived -= Count;
-            foreach (var f in new[] { TestSave + ".bad" }) if (File.Exists(f)) File.Delete(f);
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(TestSave), Path.GetFileName(TestSave) + ".*")) File.Delete(f);
         }
         var after = RealSaves();
         bool same = after.All(kv => realBefore[kv.Key] == kv.Value);
