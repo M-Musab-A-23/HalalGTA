@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -34,6 +35,9 @@ public class PlayerDriver : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         UseCamera();
+        // the parts that write on the screen
+        if (!TryGetComponent<HudText>(out _)) gameObject.AddComponent<HudText>().player = this;
+        if (!TryGetComponent<FirstHints>(out _)) gameObject.AddComponent<FirstHints>().player = this;
     }
 
     void Update()
@@ -41,7 +45,7 @@ public class PlayerDriver : MonoBehaviour
         if (GameMenu.IsOpen || MapHud.FullOpen) return;    // the menu or the map has the keys and the mouse
         if (Input.GetKeyDown(KeyCode.Escape) && !GameMenu.Current) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
         else if (Input.GetMouseButtonDown(0)) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
-        if (Input.GetKeyDown(KeyCode.F)) { if (Vehicle) TryExit(); else TryEnter(); }
+        if (GameKeys.Down(GameKeys.Act.Enter)) { if (Vehicle) TryExit(); else TryEnter(); }
         if (Time.time > nextLook) { nextLook = Time.time + 0.15f; Look(); }
         if (Message != null && Time.time > messageUntil) Message = null;
     }
@@ -111,10 +115,15 @@ public class PlayerDriver : MonoBehaviour
     void Look()
     {
         offered = Vehicle ? null : Nearest();
-        offerText = offered ? VehicleAccess.Allowed(offered, out string why) ? (ExitSpot.Overturned(offered) ? $"F: set it back on its wheels and get in ({offered.displayName})" : $"F: get in ({offered.displayName})") : why : null;
+        offerText = offered ? VehicleAccess.Allowed(offered, out string why) ? (ExitSpot.Overturned(offered) ? $"{GameKeys.Name(GameKeys.Act.Enter)}: set it back on its wheels and get in ({offered.displayName})" : $"{GameKeys.Name(GameKeys.Act.Enter)}: get in ({offered.displayName})") : why : null;
     }
 
-    void Say(string text) { Message = text; messageUntil = Application.isPlaying ? Time.time + 3f : float.MaxValue; }
+    void Say(string text)
+    {
+        Message = text;
+        messageUntil = Application.isPlaying ? Time.time + 3f : float.MaxValue;
+        HudText.Messages.Post(text, 3f);
+    }
 
     /// <summary>The vehicle within arm's reach: one the player may use if there is any, else the nearest.</summary>
     public CarController Nearest()
@@ -217,28 +226,36 @@ public class PlayerDriver : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ hints
-    GUIStyle style;
+    // ------------------------------------------------------------------ hints (HudText draws them)
+    static string K(GameKeys.Act a) => GameKeys.Name(a);
 
-    void OnGUI()
+    /// <summary>The first line at the top left: the vehicle and its speed, or how to walk.</summary>
+    public string TopLine() => Vehicle
+        ? $"{Vehicle.displayName}   {Vehicle.SpeedKmh:0} km/h   ({GameKeys.MoveNames}: drive, {K(GameKeys.Act.Brake)}: brake, {K(GameKeys.Act.Enter)}: get out)"
+        : $"{GameKeys.MoveNames}: walk, {K(GameKeys.Act.Run)}: run, mouse: look";
+
+    /// <summary>What the key for getting in and out does here, or null.</summary>
+    public string Hint()
     {
-        if (Event.current.type != EventType.Repaint || Hud.Hidden) return;
-        style ??= new GUIStyle(GUI.skin.label);
-        style.fontSize = Mathf.Max(13, Screen.height / 50);
-        float line = style.fontSize * 1.7f;
-        string top = Vehicle ? $"{Vehicle.displayName}   {Vehicle.SpeedKmh:0} km/h   (WASD: drive, Space: brake, F: get out)"
-                             : "WASD: walk, Left Shift: run, mouse: look";
-        Label(new Rect(16f, 12f, Screen.width, line), top, TextAnchor.UpperLeft);
-        string hint = Message ?? offerText;
-        if (!string.IsNullOrEmpty(hint)) Label(new Rect(0f, Screen.height * 0.78f, Screen.width, line), hint, TextAnchor.MiddleCenter);
+        if (!Vehicle) return offerText;
+        return ExitSpot.Overturned(Vehicle) ? $"{K(GameKeys.Act.Enter)}: get out, then {K(GameKeys.Act.Enter)} again to set it upright" : null;
     }
 
-    void Label(Rect r, string text, TextAnchor anchor)
+    /// <summary>The lamps, the handbrake and (in the ambulance) the siren, and whether each is on.</summary>
+    public List<(string name, bool on, Color color)> VehicleState()
     {
-        style.alignment = anchor;
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.75f);
-        style.Draw(new Rect(r.x + 1f, r.y + 1f, r.width, r.height), text, false, false, false, false);
-        style.normal.textColor = Color.white;
-        style.Draw(r, text, false, false, false, false);
+        var list = new List<(string, bool, Color)>();
+        if (!Vehicle) return list;
+        Color green = new(0.45f, 1f, 0.55f), amber = new(1f, 0.75f, 0.25f), red = new(1f, 0.45f, 0.4f), blue = new(0.6f, 0.85f, 1f);
+        if (Vehicle.TryGetComponent<VehicleLights>(out var l))
+        {
+            list.Add(("Headlights", l.headlights, blue));
+            list.Add(("< Left", l.indicator is VehicleLights.Indicator.Left or VehicleLights.Indicator.Hazard, green));
+            list.Add(("Right >", l.indicator is VehicleLights.Indicator.Right or VehicleLights.Indicator.Hazard, green));
+            list.Add(("Hazard", l.indicator == VehicleLights.Indicator.Hazard, amber));
+        }
+        list.Add(("Handbrake", Vehicle.handbrake > 0.1f, red));
+        if (Vehicle.TryGetComponent<Siren>(out var s)) list.Add(("Siren", s.On, red));
+        return list;
     }
 }
