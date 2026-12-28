@@ -42,7 +42,7 @@ public static partial class HalalTests
     {
         Directory.CreateDirectory(Folder);
         SaveStore.PathOverride = TestSave;
-        foreach (var f in new[] { TestSave, TestSave + ".tmp", TestSave + ".bad" }) if (File.Exists(f)) File.Delete(f);
+        foreach (var f in Directory.GetFiles(Path.GetDirectoryName(TestSave), Path.GetFileName(TestSave) + "*")) File.Delete(f);      // with .tmp, .bak and .bad copies
     }
 
     /// <summary>The map with lanes and footways built, the player on foot at the start, the job board and the halal systems set up as the builders make them.</summary>
@@ -228,6 +228,43 @@ public static partial class HalalTests
         var own = Object.FindFirstObjectByType<VehicleSwitcher>().cars[0];
         d.Take(own);
         Check(!prayers.TryPray() && prayers.Message == "Stop and get out to pray" && prayers.Offer() == null, $"in a car: \"{prayers.Message}\"");
+
+        // ---- Fridays: Jumu'ah at a masjid, Dhuhr elsewhere
+        {
+            if (d.Vehicle) d.TryExit();
+            var friday = new DateTime(2026, 12, 25);
+            var fri = PrayerTimes.For(friday, prayers.asrRule);
+            int friDay = (int)(friday.Ticks / TimeSpan.TicksPerDay);
+            prayers.Restore(null, 0, 0);
+            pc.Teleport(away, Quaternion.identity);
+            Physics.SyncTransforms();
+            var none = new DateTime(2000, 1, 1);
+            prayers.Tick(0f, friDay, fri.dhuhr - 5 / 60.0, none);
+            string soonText = prayers.Message;
+            prayers.Tick(0f, friDay, fri.dhuhr + 1 / 60.0, none);
+            string nowText = prayers.Message;
+            Check(soonText.StartsWith("Jumu'ah in 5 min") && soonText.Contains($"Nearest masjid: {near.name}") && nowText.StartsWith("It is time for Jumu'ah") && nowText.Contains($"Nearest masjid: {near.name}"),
+                  $"the Friday reminders are for Jumu'ah and name the nearest masjid: \"{soonText}\" / \"{nowText}\"");
+            clock.Set(friday, fri.dhuhr * 60.0 + 5);
+            Check(prayers.Offer() == "P: pray Dhuhr", $"Friday away from a masjid: \"{prayers.Offer()}\"");
+            pc.Teleport(masjid.point, Quaternion.identity);
+            Physics.SyncTransforms();
+            string offerFri = prayers.Offer();
+            Check(offerFri == $"P: pray Jumu'ah at {masjid.name}", $"Friday at a masjid: \"{offerFri}\"");
+            Check(prayers.TryPray(), "Jumu'ah begins");
+            for (float t = 0f; t < prayers.praySeconds + 0.2f; t += 0.1f) prayers.Tick(0.1f, clock.Day, clock.Hours, none);
+            var kept = prayers.DoneList(friDay);
+            Check(prayers.Log.Last().StartsWith("Jumu'ah prayed with the congregation") && prayers.Prayed(friDay, PrayerTimes.Prayer.Dhuhr) && kept.Contains($"{friDay}:Dhuhr"),
+                  $"\"{prayers.Log.Last()}\", kept in the save as {string.Join(", ", kept)}");
+            Check(!prayers.TryPray() && prayers.Message == "Jumu'ah is already prayed", $"twice: \"{prayers.Message}\"");
+            prayers.Restore(null, 0, 0);
+            clock.Set(date, PrayerTimes.For(date, prayers.asrRule).dhuhr * 60.0 + 5);
+            Check(prayers.Offer() == $"P: pray Dhuhr at {masjid.name}", $"{date:dddd} at the masjid: \"{prayers.Offer()}\"");
+            prayers.realReminders = true;
+            prayers.Tick(0f, day + 7, 10.5, friday.AddHours(fri.dhuhr).AddMinutes(-5));
+            Check(prayers.Message.StartsWith("Real time: Jumu'ah in Islamabad is at " + PrayerTimes.Clock(fri.dhuhr)), $"the real-time reminder on a Friday: \"{prayers.Message}\"");
+            prayers.realReminders = false;
+        }
 
         // ---- the real time in Islamabad, when chosen
         prayers.realReminders = true;
