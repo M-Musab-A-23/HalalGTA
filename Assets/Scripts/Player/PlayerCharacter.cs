@@ -61,10 +61,10 @@ public class PlayerCharacter : MonoBehaviour
 
     void ReadInput()
     {
-        var keys = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
+        var keys = new Vector3(GameKeys.Sideways, 0f, GameKeys.Forwards);
         float yaw = view ? view.eulerAngles.y : transform.eulerAngles.y;
         wish = Quaternion.Euler(0f, yaw, 0f) * Vector3.ClampMagnitude(keys, 1f);
-        run = Input.GetKey(KeyCode.LeftShift);
+        run = GameKeys.Held(GameKeys.Act.Run);
     }
 
     /// <summary>One movement and animation step; public so editor tests can run it.</summary>
@@ -92,9 +92,30 @@ public class PlayerCharacter : MonoBehaviour
         if (Speed < flat.magnitude * 0.5f) flat = Vector3.MoveTowards(flat, Velocity, acceleration * 2f * dt);   // against a wall
         KeepOnMap(dt);
 
+        if (Praying) return;                                // (posed by Pray)
         if (flat.sqrMagnitude > 0.05f)
             transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(flat), turnSpeed * dt);
         Animate(dt);
+    }
+
+    /// <summary>The figure is praying: it faces the qibla and does not walk.</summary>
+    public bool Praying { get; private set; }
+
+    /// <summary>Shows the prayer at the given moment (0 to 1); Prayers calls it while the player prays.</summary>
+    public void Pray(float progress)
+    {
+        if (rig == null) Init();
+        Praying = true;
+        wish = flat = Vector3.zero;
+        transform.rotation = Quaternion.Euler(0f, PrayerTimes.Qibla, 0f);
+        rig.Pray(progress);
+    }
+
+    public void StopPraying()
+    {
+        if (!Praying) return;
+        Praying = false;
+        rig.Pose(0f, 0f, 0f, 0f, 4f);
     }
 
     void Animate(float dt)
