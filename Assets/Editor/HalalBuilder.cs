@@ -41,7 +41,9 @@ public static class HalalBuilder
         if (!prayers) prayers = go.AddComponent<Prayers>();
         prayers.masjids = Masjids();
         prayers.player = Object.FindFirstObjectByType<PlayerDriver>();
-        if (!go.GetComponent<Halal>()) go.AddComponent<Halal>();
+        var halal = go.GetComponent<Halal>();
+        if (!halal) halal = go.AddComponent<Halal>();
+        halal.nisab = Giving.DefaultNisab;                 // (the scene keeps its own copy; the settings set it when the game starts)
         var mb = go.GetComponent<MissionBoard>();
         if (!mb) mb = go.AddComponent<MissionBoard>();
         mb.missions = Missions();
