@@ -179,7 +179,7 @@ bpy.context.view_layer.update()
 for sx in (-1, 1):
     x, z, w, h = sx * 0.72, 0.80, 0.40, 0.17
     y, rx, rz = B.fit_front_lamp(surf, x, z, w, h, sx)
-    u, l = P.headlamp("Headlamp_%s" % ("L" if sx < 0 else "R"), col, mats, w=w, h=h, d=0.10, projector=True)
+    u, l = P.headlamp("Headlamp_%s" % ("L" if sx < 0 else "R"), col, mats, w=w, h=h, d=0.10, projector=True, side=sx)
     for o in (u, l):
         o.location = (x, y if y is not None else HL, z)
         o.rotation_euler.x, o.rotation_euler.z = rx, rz
@@ -195,7 +195,7 @@ for sx in (-1, 1):
     bpy.data.objects.remove(cut, do_unlink=True)
     parts += [u, l]
     ty = surf.end_y(sx * 0.98, 0.95, front=False) or -HL
-    u, l = P.taillamp("Taillamp_%s" % ("L" if sx < 0 else "R"), col, mats, w=0.18, h=0.46, d=0.05)
+    u, l = P.taillamp("Taillamp_%s" % ("L" if sx < 0 else "R"), col, mats, w=0.18, h=0.46, d=0.05, side=sx)
     for o in (u, l):
         o.location = (sx * 0.98, ty - 0.008, 0.98)
     parts += [u, l]
