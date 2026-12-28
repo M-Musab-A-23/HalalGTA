@@ -57,7 +57,6 @@ public class MissionBoard : MonoBehaviour
     public CarController ambulance;
     public Material beaconMaterial, itemMaterial;
     public GameObject[] people = Array.Empty<GameObject>();
-    public KeyCode helpKey = KeyCode.E;
     public float footReach = 4f, itemReach = 2.5f;
     [Tooltip("Above this (m/s^2, over half a second) the patient is shaken.")]
     public float gentleAccel = 3.5f;
@@ -183,7 +182,7 @@ public class MissionBoard : MonoBehaviour
             Missions.Add(m);
             log?.AppendLine($"INFO  mission '{spec.title}': {(m.ok ? "placed" : "NOT placed")}, {m.length:0} m by road between its places{(spec.urgent ? ", urgent" : "")}");
         }
-        if (!beacon) beacon = Hud.Beacon(transform, "Mission beacon", new Color(0.45f, 0.75f, 1f, 0.32f), beaconMaterial);
+        if (!beacon) beacon = Hud.Beacon(transform, "Mission beacon", new Color(0.45f, 0.75f, 1f, 0.38f), beaconMaterial);
         ShowBeacon();
         return all;
     }
@@ -290,7 +289,7 @@ public class MissionBoard : MonoBehaviour
     void Update()
     {
         if (Missions == null) return;
-        Tick(Time.deltaTime, Time.timeScale > 0f && (Input.GetKey(helpKey) || holdInput));
+        Tick(Time.deltaTime, Time.timeScale > 0f && (GameKeys.Held(GameKeys.Act.Help) || holdInput));
         ReturnAmbulance();
     }
 
@@ -587,7 +586,15 @@ public class MissionBoard : MonoBehaviour
     void ShowBeacon() => Hud.Put(beacon, Active != null ? TargetPoint : null);
 
     // ------------------------------------------------------------------ on screen
-    public void Say(string text, float seconds = 4f) { Message = text; messageUntil = Application.isPlaying ? Time.time + seconds : float.MaxValue; }
+    public void Say(string text, float seconds = 4f)
+    {
+        Message = text;
+        messageUntil = Application.isPlaying ? Time.time + seconds : float.MaxValue;
+        HudText.Messages.Post(text, seconds);
+    }
+
+    /// <summary>The time allowed for an urgent mission has run out.</summary>
+    public bool Overdue => Active != null && Active.spec.urgent && ClockRunning && Elapsed > Allowance;
 
     public string Objective()
     {
@@ -613,30 +620,15 @@ public class MissionBoard : MonoBehaviour
     {
         var step = Now;
         if (step == null || !player || player.Vehicle) return null;
-        if (step.spec.what == Do.Hold && SliceGeo.Flat(player.transform.position - step.stop.point).magnitude <= footReach) return $"Hold {helpKey}: {step.spec.text}";
-        if (step.spec.what == Do.Collect && NearestItem(out float d) >= 0 && d <= itemReach) return $"Hold {helpKey}: pick it up";
+        if (step.spec.what == Do.Hold && SliceGeo.Flat(player.transform.position - step.stop.point).magnitude <= footReach) return $"Hold {GameKeys.Name(GameKeys.Act.Help)}: {step.spec.text}";
+        if (step.spec.what == Do.Collect && NearestItem(out float d) >= 0 && d <= itemReach) return $"Hold {GameKeys.Name(GameKeys.Act.Help)}: pick it up";
         return null;
     }
 
-    GUIStyle style;
-
-    void OnGUI()
+    /// <summary>The marker over the place to go to (HudText draws the lines).</summary>
+    public void DrawMarker(GUIStyle style, float line)
     {
-        if (Event.current.type != EventType.Repaint || Hud.Hidden || !player || !player.enabled) return;
-        style ??= new GUIStyle(GUI.skin.label);
-        style.fontSize = Mathf.Max(13, Screen.height / 50);
-        float line = style.fontSize * 1.7f;
-        if (Active != null)
-        {
-            Hud.Label(style, new Rect(16f, 12f + line, Screen.width, line), Objective(), TextAnchor.UpperLeft,
-                      Active.spec.urgent && ClockRunning && Elapsed > Allowance ? new Color(1f, 0.55f, 0.4f) : new Color(0.65f, 0.85f, 1f));
-            if (Active.spec.kind == Kind.Ambulance && Aboard)
-                Hud.Label(style, new Rect(16f, 12f + line * 2f, Screen.width, line), $"Patient comfort {Comfort * 100f:0} %", TextAnchor.UpperLeft, Comfort >= 0.7f ? Color.white : new Color(1f, 0.55f, 0.4f));
-            var to = TargetPoint;
-            if (to.HasValue) Hud.Marker(style, to.Value + Vector3.up * 3f, JobBoard.Distance(SliceGeo.Flat(to.Value - player.transform.position).magnitude), new Color(0.45f, 0.75f, 1f), line);
-        }
-        string hint = Message ?? HelpHint();
-        if (hint != null) Hud.Label(style, new Rect(0f, Screen.height * 0.64f, Screen.width, line), hint, TextAnchor.MiddleCenter, Color.white);
-        if (SummaryShown && Active == null && !(jobs && jobs.SummaryShown)) Hud.Panel(style, Last.lines, line);
+        var to = Active != null ? TargetPoint : null;
+        if (to.HasValue) Hud.Marker(style, to.Value + Vector3.up * 3f, JobBoard.Distance(SliceGeo.Flat(to.Value - player.transform.position).magnitude), new Color(0.45f, 0.75f, 1f), line);
     }
 }
