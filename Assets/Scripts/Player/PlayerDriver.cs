@@ -14,7 +14,11 @@ public class PlayerDriver : MonoBehaviour
     public float reach = 1.7f;
 
     /// <summary>The vehicle the player sits in, or null on foot.</summary>
-    public CarController Vehicle { get; private set; }
+    public CarController Vehicle { get => vehicle; private set => vehicle = Driven = value; }
+    CarController vehicle;
+    /// <summary>The vehicle the player is driving, or null (traffic gives way to it).</summary>
+    public static CarController Driven { get; private set; }
+    public static void DrivenForTest(CarController c) => Driven = c;
     public string Message { get; private set; }
 
     PlayerCharacter player;
