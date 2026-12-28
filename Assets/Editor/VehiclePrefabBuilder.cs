@@ -46,6 +46,24 @@ public static class VehiclePrefabBuilder
         WriteReport("VehicleBuild.txt");
     }
 
+    /// <summary>Metallic and smoothness for the vehicle kit's materials, by name (null: leave as imported).</summary>
+    static (float metal, float gloss)? Pbr(string n) =>
+        n.StartsWith("Paint") ? (0.45f, 0.86f) :
+        n == "Chrome" || n == "Lamp reflector" ? (1f, 0.95f) :
+        n.StartsWith("Wheel alloy") ? (1f, 0.72f) :
+        n == "Brake disc" || n == "Exhaust steel" ? (1f, 0.55f) :
+        n == "Steel wheel" ? (0.6f, 0.45f) :
+        n == "Brake caliper" ? (0.4f, 0.5f) :
+        n.StartsWith("Tyre") ? (0f, 0.16f) :
+        n == "Black plastic trim" ? (0f, 0.32f) :
+        n == "Gloss black trim" ? (0f, 0.85f) :
+        n.StartsWith("Interior fabric") ? (0f, 0.08f) :
+        n.StartsWith("Interior plastic") ? (0f, 0.35f) :
+        n == "Number plate" ? (0f, 0.55f) :
+        n == "Door seal" || n == "Underbody" ? (0f, 0.15f) :
+        n.StartsWith("LED") ? (0f, 0.8f) :
+        ((float, float)?)null;
+
     static void RemapTransparentMaterials(string fbx)
     {
         var importer = (ModelImporter)AssetImporter.GetAtPath(fbx);
@@ -53,7 +71,26 @@ public static class VehiclePrefabBuilder
         foreach (var m in AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<Material>())
         {
             float alpha = m.name.StartsWith("Glass") ? 0.32f : m.name.StartsWith("Lamp lens") ? 0.55f : 1f;
-            if (alpha >= 1f) continue;
+            if (alpha >= 1f)
+            {
+                // opaque: a project copy with physically based values by name (Phase 9 detail)
+                var pbr = Pbr(m.name);
+                if (pbr == null) continue;
+                string opath = $"{MaterialRoot}/{m.name}.mat";
+                var om = AssetDatabase.LoadAssetAtPath<Material>(opath);
+                if (!om) { om = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(om, opath); }
+                Color oc = m.HasProperty("_Color") ? m.color : Color.white;
+                if (m.name.StartsWith("Paint")) oc = new Color(Mathf.Min(1f, oc.r * 1.08f), Mathf.Min(1f, oc.g * 1.08f), Mathf.Min(1f, oc.b * 1.08f), 1f);
+                om.color = oc;
+                om.SetFloat("_Metallic", pbr.Value.metal);
+                om.SetFloat("_Glossiness", pbr.Value.gloss);
+                om.enableInstancing = true;
+                if (m.IsKeywordEnabled("_EMISSION") || m.name.StartsWith("LED")) { om.EnableKeyword("_EMISSION"); om.SetColor("_EmissionColor", Color.black); }
+                EditorUtility.SetDirty(om);
+                var oid = new AssetImporter.SourceAssetIdentifier(typeof(Material), m.name);
+                if (!importer.GetExternalObjectMap().TryGetValue(oid, out var cur) || cur != om) { importer.AddRemap(oid, om); changed = true; }
+                continue;
+            }
             string path = $"{MaterialRoot}/{m.name}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!mat)
@@ -210,7 +247,8 @@ public static class VehiclePrefabBuilder
         if (!group) group = visual.AddComponent<LODGroup>();
         group.SetLODs(new[]
         {
-            new LOD(0.35f, lods[0].ToArray()), new LOD(0.12f, lods[1].ToArray()), new LOD(0.02f, lods[2].ToArray()),
+            // full detail until the car is small on screen (Phase 9: was 0.35 / 0.12 / 0.02)
+            new LOD(0.15f, lods[0].ToArray()), new LOD(0.05f, lods[1].ToArray()), new LOD(0.008f, lods[2].ToArray()),
         });
         group.RecalculateBounds();
     }
