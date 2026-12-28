@@ -265,7 +265,7 @@ public class JobBoard : MonoBehaviour
     void Update()
     {
         if (Legs == null || Legs.Count == 0) return;
-        if (Input.GetKeyDown(acceptKey) && !GameMenu.IsOpen) TryAccept();
+        if (Input.GetKeyDown(acceptKey) && !GameMenu.IsOpen && !MapHud.FullOpen) TryAccept();
         Tick(Time.deltaTime);
     }
 
@@ -544,7 +544,7 @@ public class JobBoard : MonoBehaviour
 
     void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || Job == null || !player || !player.enabled) return;
+        if (Event.current.type != EventType.Repaint || Hud.Hidden || Job == null || !player || !player.enabled) return;
         style ??= new GUIStyle(GUI.skin.label);
         style.fontSize = Mathf.Max(13, Screen.height / 50);
         float line = style.fontSize * 1.7f;
