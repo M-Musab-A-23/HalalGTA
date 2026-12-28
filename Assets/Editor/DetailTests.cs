@@ -227,7 +227,21 @@ public static class DetailTests
         if (!hud || !hud.atlas) return;
         Check(Mathf.Abs(hud.atlas.width - hud.area.z) < 2 && Mathf.Abs(hud.atlas.height - hud.area.w) < 2,
               $"map picture is 1 m per pixel: {hud.atlas.width} x {hud.atlas.height} for {hud.area.z} x {hud.area.w} m");
-        Check(Shader.Find("Hidden/Margalla/Radar"), "minimap shader present");
+        // Shader.Find always works in the editor; only a reference in the saved scene brings the shader into a build
+        Check(hud.radarShader && hud.radarShader.name == "Hidden/Margalla/Radar" && hud.radarShader.isSupported, "the minimap shader is referenced from the saved scene");
+        Check(DetailBuilder.AlwaysIncluded(Shader.Find("Hidden/Margalla/Radar")), "the minimap shader is in Always Included Shaders");
+        // without its picture the map stays shut and says so; with it, it opens and closes
+        var picture = hud.atlas;
+        hud.MakeMaterials();
+        Check(hud.Available, "the map can be drawn");
+        hud.atlas = null;
+        hud.SetFull(true);
+        Check(!hud.IsFull && hud.Message == "The map is not available", $"no map picture: the full map stays shut, \"{hud.Message}\"");
+        hud.atlas = picture;
+        hud.SetFull(true);
+        Check(hud.IsFull, "with its picture the full map opens");
+        hud.SetFull(false);
+        Check(!hud.IsFull, "and closes");
         // the picture agrees with the world: sample road points (readable copy)
         var path = AssetDatabase.GetAssetPath(hud.atlas);
         var png = new Texture2D(2, 2);
