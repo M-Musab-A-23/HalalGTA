@@ -41,13 +41,68 @@ public static class SliceTrafficBuilder
         summary.AppendLine($"{(p3 ? "PASS" : "FAIL")}  phase 3: slice scene + vehicle drive test  (Verification/Map/SliceBuildTest.txt, Verification/Unity/VehicleDriveTest.txt)");
         bool p4 = TrafficTests();
         summary.AppendLine($"{(p4 ? "PASS" : "FAIL")}  phase 4: slice traffic  ({ReportPath})");
+        bool corners = SliceCornerTest.CornerTests();
+        summary.AppendLine($"{(corners ? "PASS" : "FAIL")}  tight corners: Gali 102, Gali 103, Street 61  (Verification/Map/CornerTest.txt)");
         bool peds = SlicePedestrianBuilder.PedestrianTests();
         summary.AppendLine($"{(peds ? "PASS" : "FAIL")}  phase 4b: pedestrians with traffic  (Verification/Map/PedestrianSliceTest.txt)");
+        bool Player(string what, string file, System.Func<bool> test)
+        {
+            bool pass = test();
+            summary.AppendLine($"{(pass ? "PASS" : "FAIL")}  player: {what}  (Verification/Player/{file})");
+            return pass;
+        }
+        bool onFoot = Player("walking and running", "MoveTest.txt", PlayerTests.MoveTests);
+        onFoot &= Player("camera", "CameraTest.txt", PlayerTests.CameraTests);
+        onFoot &= Player("in and out of vehicles", "VehicleTest.txt", PlayerTests.VehicleTests);
+        onFoot &= Player("whose vehicle", "PermissionTest.txt", PlayerTests.PermissionTests);
+        onFoot &= Player("among traffic and people", "StreetTest.txt", PlayerTests.StreetTests);
+        bool Jobs(string what, string file, System.Func<bool> test)
+        {
+            bool pass = test();
+            summary.AppendLine($"{(pass ? "PASS" : "FAIL")}  delivery: {what}  ({JobTests.Folder}/{file})");
+            return pass;
+        }
+        bool jobs = Jobs("pickup and drop-off places", "PlaceTest.txt", JobTests.PlaceTests);
+        jobs &= Jobs("offer, delivery, lateness, timing out", "LoopTest.txt", JobTests.LoopTests);
+        jobs &= Jobs("trust: deliveries, people and cars hit, knocks, red lights", "TrustTest.txt", JobTests.TrustTests);
+        jobs &= Jobs("earnings: fare, wallet, summary", "EarningsTest.txt", JobTests.EarningsTests);
+        jobs &= Jobs("saving: round trip, missing, corrupt, test path", "SaveTest.txt", JobTests.SaveTests);
+        jobs &= Jobs("every route driven among traffic within the time allowed", "DriveTest.txt", JobTests.DriveTests);
+        bool Halal(string what, string file, System.Func<bool> test)
+        {
+            bool pass = test();
+            summary.AppendLine($"{(pass ? "PASS" : "FAIL")}  halal: {what}  ({HalalTests.Folder}/{file})");
+            return pass;
+        }
+        bool halal = Halal("prayer times, reminders, praying, game clock", "PrayerTest.txt", HalalTests.PrayerTests);
+        halal &= Halal("zakat and sadaqah, save with clock and record", "GivingTest.txt", HalalTests.GivingTests);
+        halal &= Halal("missions: ambulance, rescue, community work, step by step", "MissionTest.txt", HalalTests.MissionTests);
+        halal &= Halal("both ambulance runs driven gently among traffic in time", "AmbulanceDriveTest.txt", HalalTests.AmbulanceDriveTests);
+        halal &= Halal("the test driver waits at a red light and goes on green", "SignalHoldTest.txt", HalalTests.SignalHoldTests);
+        halal &= Halal("title and pause menus, settings and their file, new game", "MenuTest.txt", HalalTests.MenuTests);
+        bool Detail(string what, string file, System.Func<bool> test)
+        {
+            bool pass = test();
+            summary.AppendLine($"{(pass ? "PASS" : "FAIL")}  detail: {what}  ({DetailTests.Folder}/{file})");
+            return pass;
+        }
+        bool detail = Detail("buildings: windows, colours, roofs, tanks, sunshades", "BuildingTest.txt", DetailTests.BuildingTests);
+        detail &= Detail("streets: paint, trees, lamps clear of roads and footways", "StreetTest.txt", DetailTests.StreetTests);
+        detail &= Detail("people and vehicles: detail levels, joints, paint, drivers", "PeopleVehicleTest.txt", DetailTests.PeopleVehicleTests);
+        detail &= Detail("map: picture, minimap, route along the lanes", "MapTest.txt", DetailTests.MapTests);
+        bool Living(string what, string file, System.Func<bool> test)
+        {
+            bool pass = test();
+            summary.AppendLine($"{(pass ? "PASS" : "FAIL")}  living city: {what}  ({LivingCityTests.Folder}/{file})");
+            return pass;
+        }
+        detail &= Living("day and night: the sun with the prayer times, night lighting", "DayNightTest.txt", LivingCityTests.DayNightTests);
+        detail &= Living("siren: traffic ahead keeps left and slows", "SirenTest.txt", LivingCityTests.SirenTests);
         TrafficTestBuilder.Build();
         string loop = File.Exists("Verification/Unity/TrafficLoopTest.txt") ? File.ReadAllText("Verification/Unity/TrafficLoopTest.txt") : "";
         bool loopOk = loop.Length > 0 && !loop.Contains("FAIL");
         summary.AppendLine($"{(loopOk ? "PASS" : "FAIL")}  traffic loop with signals  (Verification/Unity/TrafficLoopTest.txt)");
-        bool ok = p3 && p4 && peds && loopOk;
+        bool ok = p3 && p4 && corners && peds && onFoot && jobs && halal && detail && loopOk;
         summary.Insert(0, $"All tests - {(ok ? "PASS" : "FAIL")}  ({System.DateTime.Now:yyyy-MM-dd HH:mm})\n");
         File.WriteAllText("Verification/AllTests.txt", summary.ToString());
         Debug.Log(summary.ToString());
@@ -90,7 +145,8 @@ public static class SliceTrafficBuilder
         var player = Object.FindObjectsByType<CarController>(FindObjectsSortMode.None)
             .FirstOrDefault(c => !c.GetComponent<TrafficAgent>());
         var follow = Object.FindFirstObjectByType<CarCameraFollow>();
-        spawner.avoid = follow && follow.target ? follow.target : player ? player.transform : null;
+        var onFoot = Object.FindFirstObjectByType<PlayerCharacter>();
+        spawner.avoid = onFoot ? onFoot.transform : follow && follow.target ? follow.target : player ? player.transform : null;
         spawner.avoidRadius = 60f;
 
         var net = traffic.GetComponent<SliceNetwork>();
@@ -179,6 +235,8 @@ public static class SliceTrafficBuilder
         const float dt = 0.02f, seconds = 180f;
         var stuckWatch = new Dictionary<int, (Vector3 anchor, float t)>();
         var stuckNotes = new List<string>();
+        var stillSince = agents.Select(a => (a.transform.position, 0f)).ToArray();
+        int longStops = 0;
         var lastPos = agents.Select(a => a.transform.position).ToList();
         var dist = new float[agents.Count];
         int samples = 0, busSamples = 0, busOffMain = 0, offRoad = 0, flips = 0, fellThrough = 0, overlaps = 0;
@@ -253,6 +311,17 @@ public static class SliceTrafficBuilder
                 float ground = IslamabadSliceBuilder.GroundLayerY(t.position.x, t.position.z);
                 if (!float.IsNaN(ground) && t.position.y < ground - 1f) fellThrough++;
                 samples++;
+                // Standing for a minute in one place, whatever the reason (the stuck rule skips cars that want to wait).
+                var (stood, stoodFor) = stillSince[i];
+                stillSince[i] = (t.position - stood).sqrMagnitude > 25f ? (t.position, 0f) : (stood, stoodFor + 1f);
+                if (stillSince[i].Item2 == 60f)
+                {
+                    longStops++;
+                    string near = string.Join("; ", Physics.OverlapSphere(t.position, 9f).Where(h => h.attachedRigidbody && h.attachedRigidbody != cars[i].Body)
+                        .Select(h => h.attachedRigidbody).Distinct().Select(b => $"{b.name} at {t.InverseTransformPoint(b.position).ToString("F1")}{(b.isKinematic ? " kinematic" : "")}"));
+                    stuckNotes.Add($"STANDING 60 s: {cars[i].displayName} at {t.position.x:0.0},{t.position.z:0.0} heading {t.eulerAngles.y:0}, wants {agents[i].DesiredSpeedKmh:0} km/h, backing {agents[i].BackingOut}, must stop {agents[i].target && agents[i].target.MustStop}, " +
+                                   $"target '{(agents[i].target ? agents[i].target.name : "-")}' {(agents[i].target ? (agents[i].target.transform.position - t.position).magnitude : 0f):0} m; near: {near}");
+                }
                 if (agents[i].mainRoadsOnly) { busSamples++; if (agents[i].target && !agents[i].target.mainRoad) busOffMain++; }
                 if (!SliceGeo.OnRoad(t.position))
                 {
@@ -297,6 +366,7 @@ public static class SliceTrafficBuilder
         int allow = Mathf.CeilToInt(agents.Count / 8f * seconds / 60f);
         Check(spawner.StuckCount + spawner.DeadEndCount <= allow,
               $"few cars get stuck or run out of lane: {spawner.StuckCount} stuck + {spawner.DeadEndCount} out of lane in {seconds:0} s (allow {allow})");
+        Check(longStops == 0, $"no car stands in one place for a minute ({longStops})");
         foreach (var n in stuckNotes) log.AppendLine($"INFO    stuck: {n}");
 
         foreach (var a in agents) if (a) Object.DestroyImmediate(a.gameObject);
