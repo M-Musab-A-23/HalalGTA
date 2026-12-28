@@ -254,9 +254,16 @@ def wheel_assembly(prefix, collection, mats, width_mm=175, aspect=65, rim_in=14,
 
 
 # ---------------------------------------------------------------- lamps
-def headlamp(name, collection, mats, w=0.38, h=0.16, d=0.18, projector=True):
+def mirror_mesh(obj):
+    """Turn a part into its mirror image across x, keeping outward-facing normals."""
+    obj.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
+    obj.data.flip_normals()
+
+
+def headlamp(name, collection, mats, w=0.38, h=0.16, d=0.18, projector=True, side=1):
     """Headlamp unit: housing, twin chrome reflectors, projector, LED strip, lens.
-    Faces +Y. Origin at lens centre."""
+    Faces +Y. Origin at lens centre. side = -1 for the left lamp: the mirror image, so that the
+    indicator is at the outer end on both sides of the car."""
     bm = bmesh.new()
     bm.normal_update()
     hv = add_box(bm, Vector((0, -d / 2, 0)), (w, d, h), 0)       # housing, open at the front
@@ -277,6 +284,8 @@ def headlamp(name, collection, mats, w=0.38, h=0.16, d=0.18, projector=True):
     add_box(bm, Vector((w * 0.42, -0.004, 0)), (0.05, 0.006, h * 0.5), 4)     # indicator
     obj = new_object(name + "_unit", bm, collection,
                      [mats["trim"], mats["reflector"], mats["lens"], mats["led_white"], mats["led_amber"]])
+    if side < 0:
+        mirror_mesh(obj)
     bevel(obj, 0.004, 1)
     bm = bmesh.new()
     add_box(bm, Vector((0, 0.004, 0)), (w * 1.01, 0.012, h * 1.01), 0)
@@ -285,8 +294,9 @@ def headlamp(name, collection, mats, w=0.38, h=0.16, d=0.18, projector=True):
     return obj, lens
 
 
-def taillamp(name, collection, mats, w=0.34, h=0.14, d=0.12):
-    """Tail lamp: housing, red tail/brake LED bars, amber indicator, reverse lamp. Faces -Y."""
+def taillamp(name, collection, mats, w=0.34, h=0.14, d=0.12, side=1):
+    """Tail lamp: housing, red tail/brake LED bars, amber indicator, reverse lamp. Faces -Y.
+    side = -1 for the left lamp (mirrored, indicator at the outer end)."""
     bm = bmesh.new()
     hv = add_box(bm, Vector((0, d / 2, 0)), (w, d, h), 0)
     bm.normal_update()
@@ -298,6 +308,8 @@ def taillamp(name, collection, mats, w=0.34, h=0.14, d=0.12):
     add_box(bm, Vector((w * 0.34, 0.003, -h * 0.22)), (w * 0.22, 0.006, h * 0.3), 4)
     obj = new_object(name + "_unit", bm, collection,
                      [mats["trim"], mats["reflector"], mats["led_red"], mats["led_amber"], mats["led_white"]])
+    if side < 0:
+        mirror_mesh(obj)
     bevel(obj, 0.004, 1)
     bm = bmesh.new()
     add_box(bm, Vector((0, -0.004, 0)), (w * 1.01, 0.012, h * 1.01), 0)
