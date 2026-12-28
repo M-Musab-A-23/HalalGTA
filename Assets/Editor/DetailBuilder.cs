@@ -195,6 +195,7 @@ public static class DetailBuilder
     public static void EnsureAndSave()
     {
         UnityEditor.SceneManagement.EditorSceneManager.OpenScene(IslamabadSliceBuilder.ScenePath);
+        VehiclePrefabBuilder.SideLamps();
         JobBuilder.Ensure();
         HalalBuilder.Ensure();
         Ensure();
