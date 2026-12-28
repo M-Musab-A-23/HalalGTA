@@ -3,6 +3,9 @@ using UnityEngine;
 /// <summary>Small drawing helpers shared by the on-screen parts (job board, missions, prayers, menus).</summary>
 public static class Hud
 {
+    /// <summary>A menu or the full map covers the screen: the game's own lines are not drawn.</summary>
+    public static bool Hidden => GameMenu.IsOpen || MapHud.FullOpen;
+
     /// <summary>Text with a one-pixel shadow.</summary>
     public static void Label(GUIStyle style, Rect r, string text, TextAnchor anchor, Color color)
     {
