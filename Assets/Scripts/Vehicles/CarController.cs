@@ -69,10 +69,10 @@ public class CarController : MonoBehaviour
     void Update()
     {
         if (!playerControlled) return;
-        throttle = Input.GetAxis("Vertical");
-        steer = Input.GetAxis("Horizontal");
-        brake = Input.GetKey(KeyCode.Space) ? 1f : 0f;
-        handbrake = Input.GetKey(KeyCode.LeftShift) ? 1f : 0f;
+        throttle = GameKeys.Follow(throttle, GameKeys.Forwards, Time.deltaTime);
+        steer = GameKeys.Follow(steer, GameKeys.Sideways, Time.deltaTime);
+        brake = GameKeys.Held(GameKeys.Act.Brake) ? 1f : 0f;
+        handbrake = GameKeys.Held(GameKeys.Act.Handbrake) ? 1f : 0f;
     }
 
     void FixedUpdate() => Step();
