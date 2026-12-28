@@ -22,6 +22,7 @@ public static class IslamabadSliceBuilder
     public const string MaterialFolder = "Assets/Materials/Map";
     public const string ScenePath = "Assets/Scenes/IslamabadSlice.unity";
     const string ReportPath = "Verification/Map/SliceBuildTest.txt";
+    const string PlayerCar = "Mehrbaan800";
     const string PlayerPath = "Builds/IslamabadSlice/MargallaSlice.exe";
     // Map material name -> colour, smoothness. Islamabad palette: off-white plaster, terracotta and
     // grey roofs, dusty earth, watered lawns.
@@ -109,6 +110,8 @@ public static class IslamabadSliceBuilder
             result[name] = m;
         }
         AssetDatabase.SaveAssets();
+        DetailBuilder.SurfaceMaterials();        // facades, roofs and ground on the procedural shaders (Phase 9)
+        foreach (var name in result.Keys.ToList()) result[name] = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/{name}.mat");
         return result;
     }
 
@@ -198,7 +201,7 @@ public static class IslamabadSliceBuilder
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
             {
                 // Flat ground layers do not need to cast shadows; saves the MX350 a shadow pass.
-                bool flat = !r.name.EndsWith("_Buildings") && !r.name.EndsWith("_Bridges");
+                bool flat = !r.name.EndsWith("_Buildings") && !r.name.EndsWith("_Bridges") && !r.name.Contains("_BuildingDetail_");
                 r.shadowCastingMode = flat ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
             }
             chunks[go.name] = go;
@@ -378,9 +381,10 @@ public static class IslamabadSliceBuilder
         // Vehicles on Jinnah Avenue (Blue Area), in the direction of the one-way carriageway.
         var (spawn, heading, roadName) = FindSpawn(log);
         var prefabs = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Vehicles" })
-            .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
-        // The player's car starts in the lane; the other five wait in the nearest real car park
-        // (OSM amenity=parking), side by side and nose-in, so they never block traffic.
+            .Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g)))
+            .OrderBy(p => p.name == PlayerCar ? 0 : 1).ToArray();
+        // All of them, the player's own small hatchback first, stand in the real car park (OSM
+        // amenity=parking) nearest Jinnah Avenue, side by side and nose-in, so they never block traffic.
         var cars = new List<CarController>();
         var carsRoot = new GameObject("Vehicles");
         var lot = LoadParking().Where(p => p.area >= 300f)
@@ -389,11 +393,11 @@ public static class IslamabadSliceBuilder
         for (int i = 0; i < prefabs.Length; i++)
         {
             Vector3 p; Vector3 face;
-            if (i == 0 || lot == null) { p = spawn - heading * (i * 9f); face = heading; }
+            if (lot == null) { p = spawn - heading * (i * 9f); face = heading; }
             else
             {
                 Vector3 axis = new Vector3(lot.axisX, 0, lot.axisY).normalized;
-                p = new Vector3(lot.cx, 0, lot.cy) + axis * ((slot++ - 2) * 3.0f);
+                p = new Vector3(lot.cx, 0, lot.cy) + axis * ((slot++ - 3) * 3.0f);
                 face = Vector3.Cross(Vector3.up, axis);            // nose-in, across the lot's long side
                 var size = prefabs[i].GetComponent<BoxCollider>().size;
                 if (size.z > 8f)                                   // a bus gets a car park to itself, lengthways
@@ -415,12 +419,12 @@ public static class IslamabadSliceBuilder
             go.transform.SetPositionAndRotation(new Vector3(p.x, (float.IsNaN(y) ? 0 : y) + 0.4f, p.z), Quaternion.LookRotation(face));
             var cc = go.GetComponent<CarController>();
             if (cc) cars.Add(cc);
-            if (i > 0 && lot != null && !float.IsNaN(y) && !InsideBuilding(p, y)) parkedOk++;
+            if (lot != null && !float.IsNaN(y) && !InsideBuilding(p, y)) parkedOk++;
         }
         Check(cars.Count == prefabs.Length && cars.Count >= 6,
-              $"all {prefabs.Length} vehicles placed: player on {roadName}, {prefabs.Length - 1} in car park '{lot?.name}' ({cars.Count})");
-        Check(lot != null && parkedOk == prefabs.Length - 1,
-              $"parked cars are on open ground, not inside buildings ({parkedOk}/{prefabs.Length - 1})");
+              $"all {prefabs.Length} vehicles placed in car park '{lot?.name}' near {roadName} ({cars.Count}), the player's {cars[0].displayName} first");
+        Check(lot != null && parkedOk == prefabs.Length,
+              $"parked cars are on open ground, not inside buildings ({parkedOk}/{prefabs.Length})");
 
         var cam = new GameObject("Main Camera");
         cam.tag = "MainCamera";
@@ -441,9 +445,18 @@ public static class IslamabadSliceBuilder
             cam.transform.LookAt(t.position + Vector3.up);
         }
         new GameObject("Benchmark (only with -margalla-bench)").AddComponent<SliceBenchmark>();
+        new GameObject("Map credit").AddComponent<MapCredit>();
 
         // Settle test: every car must come to rest on the road, upright, not fall through.
         ok &= SettleTest(cars, log);
+
+        // The player starts on foot beside their own Mehrbaan 800.
+        Physics.SyncTransforms();
+        var driver = PlayerBuilder.AddToScene(cars.ToArray(), cam, switcher);
+        float walk = Flat(driver.transform.position - cars[0].transform.position).magnitude;
+        var owned = cars.Where(c => VehicleAccess.Allowed(c, out _)).Select(c => c.displayName).ToList();
+        Check(walk < 3f && owned.Count == 1 && owned[0] == "Kohsar Mehrbaan 800",
+              $"the player starts on foot {walk:0.0} m from their own car; vehicles they may use: {string.Join(", ", owned)}");
 
         Directory.CreateDirectory("Verification/Map");
         Render(camera, "Verification/Map/Unity_JinnahAvenue.png");
@@ -470,8 +483,21 @@ public static class IslamabadSliceBuilder
         }
         Object.DestroyImmediate(over.gameObject);
 
+        SliceTrafficBuilder.Ensure();                   // traffic and pedestrians, built when the scene loads
+        JobBuilder.Ensure();                            // the delivery jobs, placed when the scene loads
+        HalalBuilder.Ensure();                          // clock, prayers, giving, missions, menus
+        DetailBuilder.Ensure(log);                      // street detail, minimap and map (Phase 9)
         EditorSceneManager.SaveScene(scene, ScenePath);
         log.AppendLine($"INFO  saved {ScenePath}");
+        PutFirstInBuildList();
+        var listed = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToList();
+        Check(listed.Count > 0 && listed[0] == ScenePath, $"a normal build opens the map first (scenes: {string.Join(", ", listed.Select(Path.GetFileNameWithoutExtension))})");
+        Check(Object.FindFirstObjectByType<SliceNetwork>() && Object.FindFirstObjectByType<TrafficSpawner>(), "traffic and pedestrians are in the scene");
+        Check(Object.FindFirstObjectByType<MapCredit>() && MapCredit.Text.Contains("OpenStreetMap"), $"map credit in the scene: \"{MapCredit.Text}\"");
+        var jobs = Object.FindFirstObjectByType<JobBoard>();
+        Check(jobs && jobs.player && jobs.beaconMaterial && jobs.routes.Count >= 2, $"delivery jobs in the scene ({(jobs ? jobs.routes.Count : 0)} routes)");
+        var prayers = Object.FindFirstObjectByType<Prayers>();
+        Check(Object.FindFirstObjectByType<GameClock>() && prayers && prayers.player && prayers.masjids.Count >= 10, $"game clock and prayer reminders in the scene ({(prayers ? prayers.masjids.Count : 0)} masjids)");
         return ok;
     }
 
@@ -594,6 +620,37 @@ public static class IslamabadSliceBuilder
         RenderTexture.active = null;
         Object.DestroyImmediate(rt);
         Object.DestroyImmediate(tex);
+    }
+
+    /// <summary>Makes the map the first scene of the build list, so a normal build opens it. Other scenes stay listed.</summary>
+    internal static void PutFirstInBuildList()
+    {
+        var scenes = EditorBuildSettings.scenes.Where(s => s.path != ScenePath).ToList();
+        scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
+        if (EditorBuildSettings.scenes.Length > 0 && EditorBuildSettings.scenes[0].path == ScenePath && EditorBuildSettings.scenes[0].enabled) return;
+        EditorBuildSettings.scenes = scenes.ToArray();
+        AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>Normal Windows build from the project's own build list: Builds/MargallaDrive/MargallaDrive.exe.</summary>
+    [MenuItem("Margalla Drive/Build Game")]
+    public static void BuildGame()
+    {
+        const string exe = "Builds/MargallaDrive/MargallaDrive.exe";
+        // Rebuilding the scene leaves out the traffic and pedestrians, which their own step adds: never build without them.
+        var map = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        if (!Object.FindFirstObjectByType<SliceNetwork>()) { SliceTrafficBuilder.Ensure(); EditorSceneManager.SaveScene(map); }
+        if (!Object.FindFirstObjectByType<JobBoard>()) { JobBuilder.Ensure(); EditorSceneManager.SaveScene(map); }
+        if (!Object.FindFirstObjectByType<GameClock>()) { HalalBuilder.Ensure(); EditorSceneManager.SaveScene(map); }
+        if (!Object.FindFirstObjectByType<StreetDetail>() || !Object.FindFirstObjectByType<MapHud>()) { DetailBuilder.Ensure(); EditorSceneManager.SaveScene(map); }
+        Directory.CreateDirectory(Path.GetDirectoryName(exe));
+        BuildReport report = BuildPipeline.BuildPlayer(EditorBuildSettings.scenes.Where(s => s.enabled).ToArray(), exe,
+                                                       BuildTarget.StandaloneWindows64, BuildOptions.StrictMode);
+        bool ok = report.summary.result == BuildResult.Succeeded;
+        Directory.CreateDirectory("Verification");
+        File.WriteAllText("Verification/GameBuild.txt", $"{report.summary.result}  {report.summary.totalSize / 1048576f:0.0} MB  " +
+            $"{report.summary.totalTime.TotalSeconds:0} s  errors {report.summary.totalErrors}  first scene {EditorBuildSettings.scenes.First(s => s.enabled).path}\n");
+        if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 2);
     }
 
     // ------------------------------------------------------------------ benchmark player
