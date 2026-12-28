@@ -11,6 +11,8 @@ using UnityEngine;
 /// few seconds and the clock moves on by the time a prayer takes. At a masjid it is prayed with the
 /// congregation. Delivery and mission timers do not run while praying. Nothing is lost by not praying:
 /// the game reminds, it never scolds.
+/// On Fridays the Dhuhr reminder is for Jumu'ah and names the nearest masjid; at a masjid Jumu'ah is prayed,
+/// elsewhere Dhuhr. Both are kept as Dhuhr in the save.
 /// Optionally (settings) the real prayer times in Islamabad are shown too, from the computer's clock.
 /// </summary>
 public class Prayers : MonoBehaviour
@@ -113,6 +115,16 @@ public class Prayers : MonoBehaviour
         return (PrayerTimes.Prayer.Fajr, day + 1, PrayerTimes.For(new DateTime((long)(day + 1) * TimeSpan.TicksPerDay), asrRule).fajr);
     }
 
+    static DateTime DateOf(int day) => new((long)day * TimeSpan.TicksPerDay);
+
+    /// <summary>The player is at a masjid's door (praying there is with the congregation).</summary>
+    public bool AtMasjid(out Place place)
+    {
+        place = player ? Nearest(player.transform.position, out _) : null;
+        if (place != null && SliceGeo.Flat(place.point - player.transform.position).magnitude > masjidReach) place = null;
+        return place != null;
+    }
+
     public bool Prayed(int day, PrayerTimes.Prayer p) => done.Contains($"{day}:{p}");
 
     // ------------------------------------------------------------------ each frame
@@ -144,11 +156,12 @@ public class Prayers : MonoBehaviour
         foreach (PrayerTimes.Prayer p in Enum.GetValues(typeof(PrayerTimes.Prayer)))
         {
             double at = t[p];
-            string name = PrayerTimes.Names[(int)p];
+            string name = PrayerTimes.Name(p, DateOf(day), true);      // on a Friday the reminder is for Jumu'ah
+            bool friday = name == PrayerTimes.Friday;
             if (hours >= at - leadMinutes / 60.0 && hours < at && said.Add($"{day}:{p}:soon"))
                 Say($"{name} in {Mathf.CeilToInt((float)((at - hours) * 60.0))} min ({PrayerTimes.Clock(at)}).{NearestText()}", 8f);
             else if (hours >= at && hours < Math.Min(t.End(p), at + 0.25) && !Prayed(day, p) && said.Add($"{day}:{p}:now"))
-                Say($"It is time for {name} ({PrayerTimes.Clock(at)}). On foot, {prayKey}: pray.{NearestText()}", 8f);
+                Say($"It is time for {name} ({PrayerTimes.Clock(at)}).{(friday ? $"{NearestText()} There, on foot, {prayKey}: pray." : $" On foot, {prayKey}: pray.{NearestText()}")}", 8f);
         }
     }
 
@@ -162,7 +175,7 @@ public class Prayers : MonoBehaviour
         {
             double at = t[p];
             if (hours >= at - leadMinutes / 60.0 && hours < at + 0.05 && realSaid.Add($"{real:yyyyMMdd}:{p}"))
-                Say($"Real time: {PrayerTimes.Names[(int)p]} in Islamabad is at {PrayerTimes.Clock(at)}. A good moment for a break (Esc pauses the game).", 12f);
+                Say($"Real time: {PrayerTimes.Name(p, real, true)} in Islamabad is at {PrayerTimes.Clock(at)}. A good moment for a break (Esc pauses the game).", 12f);
         }
     }
 
@@ -193,8 +206,8 @@ public class Prayers : MonoBehaviour
         if (!clock || !player || player.Vehicle || Busy) return null;
         var p = Within(clock.Day, clock.Hours, out int ofDay);
         if (p == null || Prayed(ofDay, p.Value)) return null;
-        var m = Nearest(player.transform.position, out float d);
-        return $"{prayKey}: pray {PrayerTimes.Names[(int)p.Value]}{(m != null && d <= masjidReach ? $" at {m.name}" : "")}";
+        bool there = AtMasjid(out var m);
+        return $"{prayKey}: pray {PrayerTimes.Name(p.Value, DateOf(ofDay), there)}{(there ? $" at {m.name}" : "")}";
     }
 
     /// <summary>Starts praying the prayer whose time it is, on foot. False (and why, on screen) if not now.</summary>
@@ -204,13 +217,14 @@ public class Prayers : MonoBehaviour
         if (!clock || !player || Busy) return false;
         if (player.Vehicle) { Say("Stop and get out to pray"); return false; }
         var p = Within(clock.Day, clock.Hours, out int ofDay);
-        if (p == null) { var n = Next(clock.Day, clock.Hours); Say($"The next prayer is {PrayerTimes.Names[(int)n.p]} at {PrayerTimes.Clock(n.at)}"); return false; }
-        if (Prayed(ofDay, p.Value)) { Say($"{PrayerTimes.Names[(int)p.Value]} is already prayed"); return false; }
+        bool there = AtMasjid(out var m);
+        if (p == null) { var n = Next(clock.Day, clock.Hours); Say($"The next prayer is {PrayerTimes.Name(n.p, DateOf(n.day), there)} at {PrayerTimes.Clock(n.at)}"); return false; }
+        if (Prayed(ofDay, p.Value)) { Say($"{PrayerTimes.Name(p.Value, DateOf(ofDay), there)} is already prayed"); return false; }
         praying = p.Value;
         prayDay = ofDay;
-        var m = Nearest(player.transform.position, out float d);
-        prayingAtMasjid = m != null && d <= masjidReach;
-        prayingWhere = prayingAtMasjid ? m.name : null;
+        prayingAtMasjid = there;
+        prayingWhere = there ? m.name : null;
+        prayingName = PrayerTimes.Name(praying, DateOf(ofDay), there);
         busyTimer = 0f;
         busyUntil = Mathf.Max(0.01f, praySeconds);
         var pc = player.GetComponent<PlayerCharacter>();
@@ -219,7 +233,7 @@ public class Prayers : MonoBehaviour
     }
 
     int prayDay;
-    string prayingWhere;
+    string prayingWhere, prayingName;
     bool inputWas = true;
 
     void Finish()
@@ -232,7 +246,7 @@ public class Prayers : MonoBehaviour
         if (clock) clock.Advance(prayMinutes);
         var pc = player ? player.GetComponent<PlayerCharacter>() : null;
         if (pc) pc.acceptInput = inputWas;
-        string text = $"{PrayerTimes.Names[(int)praying]} prayed{(prayingWhere != null ? $" with the congregation at {prayingWhere}" : "")}";
+        string text = $"{prayingName} prayed{(prayingWhere != null ? $" with the congregation at {prayingWhere}" : "")}";
         Log.Add(text);
         Say(text, 5f);
         JobBoard.Current?.SaveGame();
@@ -263,14 +277,14 @@ public class Prayers : MonoBehaviour
         style.fontSize = Mathf.Max(13, Screen.height / 50);
         float line = style.fontSize * 1.7f;
         var n = Next(clock.Day, clock.Hours);
-        Hud.Label(style, new Rect(0f, 12f + line, Screen.width - 16f, line), $"{clock.Text}   Next: {PrayerTimes.Names[(int)n.p]} {PrayerTimes.Clock(n.at)}", TextAnchor.UpperRight, new Color(0.8f, 0.95f, 0.85f));
+        Hud.Label(style, new Rect(0f, 12f + line, Screen.width - 16f, line), $"{clock.Text}   Next: {PrayerTimes.Name(n.p, DateOf(n.day), AtMasjid(out _))} {PrayerTimes.Clock(n.at)}", TextAnchor.UpperRight, new Color(0.8f, 0.95f, 0.85f));
         if (Busy)
         {
             var old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.45f);
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = old;
-            Hud.Label(style, new Rect(0f, Screen.height * 0.45f, Screen.width, line), $"Praying {PrayerTimes.Names[(int)praying]}{(prayingWhere != null ? $" at {prayingWhere}" : "")}", TextAnchor.MiddleCenter, Color.white);
+            Hud.Label(style, new Rect(0f, Screen.height * 0.45f, Screen.width, line), $"Praying {prayingName}{(prayingWhere != null ? $" at {prayingWhere}" : "")}", TextAnchor.MiddleCenter, Color.white);
             return;
         }
         if (Message != null) Hud.Label(style, new Rect(0f, Screen.height * 0.58f, Screen.width, line), Message, TextAnchor.MiddleCenter, new Color(0.8f, 0.95f, 0.85f));
