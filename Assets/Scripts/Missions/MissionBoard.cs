@@ -243,7 +243,7 @@ public class MissionBoard : MonoBehaviour
     {
         if (Active == null) return;
         string t = Active.spec.title;
-        End(false, "cancelled");
+        End(false, "cancelled", cancelled: true);
         Say($"'{t}' cancelled");
     }
 
@@ -452,12 +452,13 @@ public class MissionBoard : MonoBehaviour
         End(true, null);
     }
 
-    void End(bool done, string why)
+    /// <summary>A mission ends: done, cancelled by the player (counts for nothing), or failed (kept in the record as not finished).</summary>
+    void End(bool done, string why, bool cancelled = false)
     {
         if (!done)
         {
-            failed++;
-            ShowSummary(new Summary { done = false, lines = new[] { $"{Active.spec.title}: {why}", "Nothing lost: there is always more to help with" } });
+            if (!cancelled) failed++;
+            ShowSummary(new Summary { done = false, lines = new[] { $"{Active.spec.title}: {why}", cancelled ? "Nothing lost: there is always more to help with" : "Not finished this time. You can try it again from the missions menu" } });
         }
         if (Active.spec.kind == Kind.Ambulance && !(player && player.Vehicle == ambulance)) Lend(false);
         Active = null;
