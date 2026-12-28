@@ -80,6 +80,9 @@ public static class SliceTrafficBuilder
         halal &= Halal("both ambulance runs driven gently among traffic in time", "AmbulanceDriveTest.txt", HalalTests.AmbulanceDriveTests);
         halal &= Halal("the test driver waits at a red light and goes on green", "SignalHoldTest.txt", HalalTests.SignalHoldTests);
         halal &= Halal("title and pause menus, settings and their file, new game", "MenuTest.txt", HalalTests.MenuTests);
+        halal &= Halal("keys: names, changing them, clashes, kept in the settings", "KeyTest.txt", HalalTests.KeyTests);
+        halal &= Halal("screen text: every page and text size, messages, hints, lamps, beacons", "ScreenTest.txt", HalalTests.ScreenTests);
+        halal &= Halal("the figure in prayer: standing, bowing, prostrating, sitting", "PrayerFigureTest.txt", HalalTests.PrayerFigureTests);
         bool Detail(string what, string file, System.Func<bool> test)
         {
             bool pass = test();
