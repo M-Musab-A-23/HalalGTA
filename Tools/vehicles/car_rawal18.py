@@ -150,17 +150,20 @@ for sx in (-1, 1):
     x, lw, lh, lz = sx * 0.52, 0.42, 0.08, 0.705
     y, rx, rz = B.fit_front_lamp(surf, x, lz, lw, lh, sx, max_pitch=60.0)
     y = y if y is not None else 2.2
-    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=lw, h=lh, d=0.12, projector=True)
+    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=lw, h=lh, d=0.12, projector=True, side=sx)
     for o in (u, l):
         o.location = (x, y, lz)
         o.rotation_euler.x = rx
         o.rotation_euler.z = rz
     parts += [u, l]
     x = sx * 0.6
-    y = (surf.end_y(x, 0.9, front=False) or -2.25)
-    u, l = P.taillamp(f"Taillamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.38, h=0.12, d=0.08)
+    y, rx, rz = B.fit_rear_lamp(surf, x, 0.9, 0.38, 0.12, sx)      # flush: set deeper, the body hid the indicator
+    y = y if y is not None else -2.25
+    u, l = P.taillamp(f"Taillamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.38, h=0.12, d=0.08, side=sx)
     for o in (u, l):
-        o.location = (x, y + 0.035, 0.9)
+        o.location = (x, y, 0.9)
+        o.rotation_euler.x = rx
+        o.rotation_euler.z = rz
     parts += [u, l]
     rbox("RearReflector", (sx * 0.7, -2.35, 0.45), (0.14, 0.03, 0.03), mats["lens_red"], 0.008)
 fy, ry = 2.36, -2.37
