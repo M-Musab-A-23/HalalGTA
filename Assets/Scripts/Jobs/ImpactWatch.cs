@@ -28,8 +28,15 @@ public class ImpactWatch : MonoBehaviour
     {
         if (!car) car = GetComponent<CarController>();
         if (!car.playerControlled || !JobBoard.Current) return;
-        float knock = 0f;
-        for (int i = 0; i < c.contactCount; i++) knock = Mathf.Max(knock, Mathf.Abs(Vector3.Dot(c.relativeVelocity, c.GetContact(i).normal)));
-        JobBoard.Current.Impact(car, c.collider, knock, c.relativeVelocity.magnitude, Before);
+        if (c.contactCount == 0) return;
+        float knock = -1f;
+        Vector3 at = default;                                  // where the hardest knock was
+        for (int i = 0; i < c.contactCount; i++)
+        {
+            var p = c.GetContact(i);
+            float k = Mathf.Abs(Vector3.Dot(c.relativeVelocity, p.normal));
+            if (k > knock) { knock = k; at = p.point; }
+        }
+        JobBoard.Current.Impact(car, c.collider, knock, c.relativeVelocity.magnitude, Before, at);
     }
 }
