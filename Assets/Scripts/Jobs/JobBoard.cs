@@ -27,7 +27,6 @@ public class JobBoard : MonoBehaviour
     public float footReach = 4f;
     [Tooltip("A vehicle counts as stopped below this speed.")]
     public float standstillKmh = 3f;
-    public KeyCode acceptKey = KeyCode.J;
     [Tooltip("Load at start, save after each job and on quit (off for the frame-rate benchmark).")]
     public bool saving = true;
 
@@ -292,7 +291,7 @@ public class JobBoard : MonoBehaviour
     void Update()
     {
         if (Legs == null || Legs.Count == 0) return;
-        if (Input.GetKeyDown(acceptKey) && !GameMenu.IsOpen && !MapHud.FullOpen) TryAccept();
+        if (GameKeys.Down(GameKeys.Act.Job) && !GameMenu.IsOpen && !MapHud.FullOpen) TryAccept();
         Tick(Time.deltaTime);
     }
 
@@ -323,11 +322,18 @@ public class JobBoard : MonoBehaviour
     /// <summary>Takes the parcel at the pickup (the J key).</summary>
     public bool TryAccept()
     {
-        if (Job == null || Now != State.Offered) return false;
-        if (Suspended) return false;
+        if (Job == null || !player) return false;
+        if (Now == State.Carrying) { Say($"You are already carrying a parcel, for {Job.dropoff.name}"); return false; }
+        if (Suspended) { Say("Parcels wait while a mission is under way"); return false; }
         if (!There(Job.pickup))
         {
-            if (player && player.Vehicle && SliceGeo.Flat(player.transform.position - Job.pickup.point).magnitude < reach) Say("Stop first to take the parcel");
+            float far = SliceGeo.Flat(player.transform.position - Job.pickup.point).magnitude;
+            if (player.Vehicle && far < reach) Say("Stop first to take the parcel");
+            else
+            {
+                var cam = Camera.main;
+                Say($"No parcel here. The pickup is {Distance(far)} {Way(cam ? cam.transform.forward : player.transform.forward, Job.pickup.point - player.transform.position)}.");
+            }
             return false;
         }
         Now = State.Carrying;
@@ -486,7 +492,12 @@ public class JobBoard : MonoBehaviour
 
     static string Signed(int d) => d > 0 ? $"+{d}" : d.ToString();
 
-    void Say(string text, float seconds = 4f) { Message = text; messageUntil = Application.isPlaying ? Time.time + seconds : float.MaxValue; }
+    void Say(string text, float seconds = 4f)
+    {
+        Message = text;
+        messageUntil = Application.isPlaying ? Time.time + seconds : float.MaxValue;
+        HudText.Messages.Post(text, seconds);
+    }
 
     public static string Clock(float seconds) { int s = Mathf.Max(0, Mathf.RoundToInt(seconds)); return $"{s / 60}:{s % 60:00}"; }
     public static string Distance(float m) => m < 1000f ? $"{Mathf.Round(m / 10f) * 10f:0} m" : $"{m / 1000f:0.00} km";
@@ -502,6 +513,13 @@ public class JobBoard : MonoBehaviour
         return abs < 22.5f ? "ahead" : abs < 67.5f ? "ahead " + side : abs < 112.5f ? side : abs < 157.5f ? "behind " + side : "behind";
     }
 
+    /// <summary>The same as part of a sentence: "ahead", "to the left", "behind you, to the right".</summary>
+    public static string Way(Vector3 forward, Vector3 to) => Direction(forward, to) switch
+    {
+        "here" => "away", "ahead" => "ahead", "behind" => "behind you", "left" => "to the left", "right" => "to the right",
+        "ahead left" => "ahead, to the left", "ahead right" => "ahead, to the right", "behind left" => "behind you, to the left", _ => "behind you, to the right",
+    };
+
     /// <summary>The line at the top right: trust (and, while carrying, the parcel).</summary>
     public string Status() => $"{Fare.Rs(Wallet)}   Trust {TrustScore}/100   Jobs {JobsDone}{(Now == State.Carrying ? $"   Parcel {Parcel * 100f:0} %" : "")}";
 
@@ -515,7 +533,7 @@ public class JobBoard : MonoBehaviour
         Vector3 to = Target.point - at;
         string where = $"{Distance(SliceGeo.Flat(to).magnitude)}, {Direction(fwd, to)}";
         if (Now == State.Offered)
-            return AtPickup ? $"{acceptKey}: take the parcel for {Job.dropoff.name} ({Distance(Job.length)} by road, {Fare.Rs(Fare.ForDistance(Job.length))}, {Clock(Job.allowance)} allowed)"
+            return AtPickup ? $"{GameKeys.Name(GameKeys.Act.Job)}: take the parcel for {Job.dropoff.name} ({Distance(Job.length)} by road, {Fare.Rs(Fare.ForDistance(Job.length))}, {Clock(Job.allowance)} allowed)"
                             : $"Job: collect a parcel at {Job.pickup.name} - {where}";
         string time = Elapsed <= Job.allowance ? $"{Clock(Job.allowance - Elapsed)} left" : $"{Clock(Elapsed - Job.allowance)} late";
         return $"Deliver to {Job.dropoff.name} - {where} - {time}";
@@ -524,114 +542,28 @@ public class JobBoard : MonoBehaviour
     // ------------------------------------------------------------------ beacons
     void MakeBeacons()
     {
-        if (!pickupBeacon) pickupBeacon = Beacon("Pickup beacon", new Color(0.25f, 0.95f, 0.6f, 0.32f));
-        if (!dropBeacon) dropBeacon = Beacon("Drop-off beacon", new Color(1f, 0.68f, 0.15f, 0.32f));
+        if (!pickupBeacon) pickupBeacon = Hud.Beacon(transform, "Pickup beacon", new Color(0.25f, 0.95f, 0.6f, 0.38f), beaconMaterial);
+        if (!dropBeacon) dropBeacon = Hud.Beacon(transform, "Drop-off beacon", new Color(1f, 0.68f, 0.15f, 0.38f), beaconMaterial);
         ShowBeacons();
-    }
-
-    GameObject Beacon(string name, Color color)
-    {
-        var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        go.name = name;
-        if (!Application.isPlaying) go.hideFlags = HideFlags.DontSave;     // tests: never saved with the scene
-        go.transform.SetParent(transform, false);
-        var col = go.GetComponent<Collider>();
-        if (Application.isPlaying) Destroy(col); else DestroyImmediate(col);
-        go.transform.localScale = new Vector3(2.2f, 40f, 2.2f);                 // 80 m high, seen over the houses
-        var r = go.GetComponent<MeshRenderer>();
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        r.receiveShadows = false;
-        if (beaconMaterial)
-        {
-            var m = new Material(beaconMaterial) { color = color, name = name };
-            r.sharedMaterial = m;
-        }
-        go.SetActive(false);
-        return go;
     }
 
     void ShowBeacons()
     {
         if (!pickupBeacon || !dropBeacon || Job == null) return;
-        PutBeacon(pickupBeacon, Now == State.Offered && !Suspended ? Job.pickup : null);
-        PutBeacon(dropBeacon, Now == State.Carrying ? Job.dropoff : null);
-    }
-
-    static void PutBeacon(GameObject beacon, Stop s)
-    {
-        if (beacon.activeSelf != (s != null)) beacon.SetActive(s != null);
-        if (s != null) beacon.transform.position = s.point + Vector3.up * 39.5f;
+        Hud.Put(pickupBeacon, Now == State.Offered && !Suspended ? Job.pickup.point : (Vector3?)null);
+        Hud.Put(dropBeacon, Now == State.Carrying ? Job.dropoff.point : (Vector3?)null);
     }
 
     public GameObject ActiveBeacon => pickupBeacon && pickupBeacon.activeSelf ? pickupBeacon : dropBeacon && dropBeacon.activeSelf ? dropBeacon : null;
 
     void OnDestroy() { if (current == this) current = null; }
 
-    // ------------------------------------------------------------------ on screen
-    GUIStyle style;
-
-    void OnGUI()
-    {
-        if (Event.current.type != EventType.Repaint || Hud.Hidden || Job == null || !player || !player.enabled) return;
-        style ??= new GUIStyle(GUI.skin.label);
-        style.fontSize = Mathf.Max(13, Screen.height / 50);
-        float line = style.fontSize * 1.7f;
-        Label(new Rect(0f, 12f, Screen.width - 16f, line), Status(), TextAnchor.UpperRight, Color.white);
-        bool offered = Now == State.Offered && !Suspended;
-        if (offered || Now == State.Carrying) Label(new Rect(16f, 12f + line, Screen.width, line), Objective(), TextAnchor.UpperLeft, Now == State.Carrying && Elapsed > Job.allowance ? new Color(1f, 0.55f, 0.4f) : new Color(1f, 0.92f, 0.6f));
-        if (Message != null) Label(new Rect(0f, Screen.height * 0.70f, Screen.width, line), Message, TextAnchor.MiddleCenter, Color.white);
-        if (SummaryShown) Panel(Last.Lines(), line);
-        if (offered || Now == State.Carrying) Marker(line);
-    }
-
+    // ------------------------------------------------------------------ on screen (HudText draws the lines)
     /// <summary>A small square over the target with its distance, kept at the screen edge when out of view.</summary>
-    void Marker(float line)
+    public void DrawMarker(GUIStyle style, float line)
     {
-        var cam = Camera.main;
-        if (!cam || Target == null) return;
-        Vector3 top = Target.point + Vector3.up * 3f;
-        Vector3 s = cam.WorldToScreenPoint(top);
-        bool behind = s.z < 0f;
-        if (behind) s = -s;
-        float x = s.x, y = Screen.height - s.y;
-        float m = 40f;
-        if (behind || x < m || x > Screen.width - m || y < m + line * 2f || y > Screen.height - m)
-        {
-            Vector2 c = new(Screen.width * 0.5f, Screen.height * 0.5f), d = new Vector2(x, y) - c;
-            if (behind) d = d.sqrMagnitude > 1f ? d : Vector2.down;
-            float k = Mathf.Min((Screen.width * 0.5f - m) / Mathf.Max(1f, Mathf.Abs(d.x)), (Screen.height * 0.5f - m - line) / Mathf.Max(1f, Mathf.Abs(d.y)));
-            x = c.x + d.x * k; y = c.y + d.y * k;
-        }
-        Color col = Now == State.Offered ? new Color(0.25f, 0.95f, 0.6f) : new Color(1f, 0.68f, 0.15f);
-        var old = GUI.color;
-        GUI.color = new Color(0f, 0f, 0f, 0.6f);
-        GUI.DrawTexture(new Rect(x - 7f, y - 7f, 14f, 14f), Texture2D.whiteTexture);
-        GUI.color = col;
-        GUI.DrawTexture(new Rect(x - 5f, y - 5f, 10f, 10f), Texture2D.whiteTexture);
-        GUI.color = old;
-        Label(new Rect(x - 100f, y + 8f, 200f, line), Distance(SliceGeo.Flat(Target.point - player.transform.position).magnitude), TextAnchor.UpperCenter, col);
-    }
-
-    /// <summary>The summary after a job: a dark box in the upper middle of the screen.</summary>
-    void Panel(string[] lines, float line)
-    {
-        float w = Mathf.Min(Screen.width - 32f, style.fontSize * 44f), h = line * lines.Length + 20f;
-        var box = new Rect((Screen.width - w) * 0.5f, Screen.height * 0.2f, w, h);
-        var old = GUI.color;
-        GUI.color = new Color(0.05f, 0.07f, 0.09f, 0.72f);
-        GUI.DrawTexture(box, Texture2D.whiteTexture);
-        GUI.color = old;
-        for (int i = 0; i < lines.Length; i++)
-            Label(new Rect(box.x, box.y + 10f + i * line, box.width, line), lines[i], TextAnchor.MiddleCenter, i == 0 ? new Color(1f, 0.92f, 0.6f) : Color.white);
-    }
-
-    void Label(Rect r, string text, TextAnchor anchor, Color color)
-    {
-        if (string.IsNullOrEmpty(text)) return;
-        style.alignment = anchor;
-        style.normal.textColor = new Color(0f, 0f, 0f, 0.75f);
-        style.Draw(new Rect(r.x + 1f, r.y + 1f, r.width, r.height), text, false, false, false, false);
-        style.normal.textColor = color;
-        style.Draw(r, text, false, false, false, false);
+        if (Job == null || Now == State.Offered && Suspended) return;
+        Hud.Marker(style, Target.point + Vector3.up * 3f, Distance(SliceGeo.Flat(Target.point - player.transform.position).magnitude),
+                   Now == State.Offered ? new Color(0.25f, 0.95f, 0.6f) : new Color(1f, 0.68f, 0.15f), line);
     }
 }
