@@ -621,7 +621,7 @@ public class MissionBoard : MonoBehaviour
 
     void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || !player || !player.enabled) return;
+        if (Event.current.type != EventType.Repaint || Hud.Hidden || !player || !player.enabled) return;
         style ??= new GUIStyle(GUI.skin.label);
         style.fontSize = Mathf.Max(13, Screen.height / 50);
         float line = style.fontSize * 1.7f;
