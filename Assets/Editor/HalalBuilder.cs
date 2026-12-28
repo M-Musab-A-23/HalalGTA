@@ -41,6 +41,7 @@ public static class HalalBuilder
         if (!prayers) prayers = go.AddComponent<Prayers>();
         prayers.masjids = Masjids();
         prayers.player = Object.FindFirstObjectByType<PlayerDriver>();
+        prayers.praySeconds = 10f;                         // time to see the standing, bowing and prostrating
         var halal = go.GetComponent<Halal>();
         if (!halal) halal = go.AddComponent<Halal>();
         halal.nisab = Giving.DefaultNisab;                 // (the scene keeps its own copy; the settings set it when the game starts)
