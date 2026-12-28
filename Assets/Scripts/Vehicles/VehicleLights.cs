@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Drives a car's lamps from its CarController: headlights (L), brake and reverse
 /// lights, left/right indicators (Q/E) and hazards (X). Lamp glass is lit by
-/// raising the emission of the LED and lens materials baked into the model, and
+/// raising the emission of the LED and lens materials baked into the model (the
+/// amber ones by side, with the Side lamp shader), and
 /// two spot lights are placed at the front corners for real light on the road.
 /// </summary>
 [RequireComponent(typeof(CarController))]
@@ -19,6 +20,7 @@ public class VehicleLights : MonoBehaviour
 
     CarController car;
     readonly List<Material> white = new List<Material>(), red = new List<Material>(), amber = new List<Material>();
+    static readonly int Side = Shader.PropertyToID("_Side"), Lit = Shader.PropertyToID("_Lit"), Emission = Shader.PropertyToID("_EmissionColor");
     Light[] beams = new Light[0];
     Light[] blinkers = new Light[0];   // 0 front-left, 1 front-right, 2 rear-left, 3 rear-right
 
@@ -26,23 +28,49 @@ public class VehicleLights : MonoBehaviour
     static readonly Color BrakeRed = new Color(1f, 0.04f, 0.02f);
     static readonly Color Amber = new Color(1f, 0.45f, 0f);
 
-    void Awake()
+    void Awake() => Init();
+
+    /// <summary>
+    /// Finds the lamps and gives this vehicle its own copies of their materials (Awake; editor tests call
+    /// it). Everything else keeps the shared materials, so cars of one model still draw together.
+    /// </summary>
+    public void Init()
     {
+        if (car) return;
         car = GetComponent<CarController>();
         foreach (var r in GetComponentsInChildren<Renderer>())
         {
-            foreach (var m in r.materials)
+            var mats = r.sharedMaterials;
+            bool any = false;
+            for (int i = 0; i < mats.Length; i++)
             {
-                string n = m.name;
-                if (n.StartsWith("LED white") || n.StartsWith("Lamp lens (") || n == "Lamp lens") white.Add(m);
-                else if (n.StartsWith("LED red") || n.StartsWith("Lamp lens red")) red.Add(m);
-                else if (n.StartsWith("LED amber") || n.StartsWith("Lamp lens amber")) amber.Add(m);
-                else continue;
+                string n = mats[i] ? mats[i].name : "";
+                var list = n == "LED white" || n == "Lamp lens" ? white
+                         : n == "LED red" || n == "Lamp lens red" ? red
+                         : n == "LED amber" || n == "Lamp lens amber" ? amber : null;
+                if (list == null) continue;
+                var m = mats[i] = new Material(mats[i]) { name = n };
+                any = true;
+                list.Add(m);
+                if (list == amber)                         // lit by side of the car: see SideLamp.shader
+                {
+                    Matrix4x4 toCar = transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                    m.SetVector(Side, toCar.GetRow(0));
+                    m.SetColor(Emission, Amber);
+                    continue;
+                }
                 m.EnableKeyword("_EMISSION");
                 m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             }
+            if (any) r.sharedMaterials = mats;
         }
         BuildLights();
+    }
+
+    void OnDestroy()
+    {
+        foreach (var list in new[] { white, red, amber })
+            foreach (var m in list) if (Application.isPlaying) Destroy(m); else DestroyImmediate(m);
     }
 
     void BuildLights()
@@ -105,17 +133,22 @@ public class VehicleLights : MonoBehaviour
         bool braking = car.IsBraking, reversing = car.IsReversing;
         SetEmission(white, WarmWhite, headlights ? 3.5f : reversing ? 1.5f : 0f);
         SetEmission(red, BrakeRed, braking ? 4f : headlights ? 1.2f : 0f);
-        SetEmission(amber, Amber, blinkOn ? 3f : 0f);
         // real light from the beams only for the player's car and cars near the camera (40 cars x 2 spots is too much)
         bool near = car.playerControlled || (Camera.main && (Camera.main.transform.position - transform.position).sqrMagnitude < 70f * 70f);
         foreach (var b in beams) b.enabled = headlights && near;
         bool left = blinkOn && (indicator == Indicator.Left || indicator == Indicator.Hazard);
         bool right = blinkOn && (indicator == Indicator.Right || indicator == Indicator.Hazard);
+        LeftLit = left; RightLit = right;
+        foreach (var m in amber) m.SetVector(Lit, new Vector4(left ? 3f : 0f, right ? 3f : 0f, 0f, 0f));
         for (int i = 0; i < blinkers.Length; i++) blinkers[i].enabled = i % 2 == 0 ? left : right;
     }
 
+    /// <summary>Which indicator lamps are alight at this moment.</summary>
+    public bool LeftLit { get; private set; }
+    public bool RightLit { get; private set; }
+
     static void SetEmission(List<Material> mats, Color c, float intensity)
     {
-        foreach (var m in mats) m.SetColor("_EmissionColor", c * intensity);
+        foreach (var m in mats) m.SetColor(Emission, c * intensity);
     }
 }
