@@ -10,7 +10,9 @@ using UnityEngine;
 [Serializable]
 public class GameSettings
 {
-    public int version = 1;
+    /// <summary>2: the default nisab became the official 2026 figure.</summary>
+    public const int CurrentVersion = 2;
+    public int version = CurrentVersion;
     /// <summary>Unity quality level index; -1 keeps the project's default.</summary>
     public int quality = -1;
     public bool fullScreen = true;
@@ -40,13 +42,35 @@ public class GameSettings
         try
         {
             if (!File.Exists(path)) { note = "no settings file, defaults"; return new GameSettings(); }
-            var s = JsonUtility.FromJson<GameSettings>(File.ReadAllText(path));
+            string text = File.ReadAllText(path);
+            var s = JsonUtility.FromJson<GameSettings>(text);
             if (s == null) { note = "unreadable, defaults"; return new GameSettings(); }
+            if (!text.Contains("\"version\"")) s.version = 1;
+            s.Migrate();
             s.Clamp();
             note = "loaded";
             return s;
         }
         catch (Exception e) { note = $"unreadable ({e.GetType().Name}), defaults"; return new GameSettings(); }
+    }
+
+    /// <summary>Brings an older settings file up to date. Only a nisab still at the old default moves; one the player chose stays.</summary>
+    void Migrate()
+    {
+        if (version < 2 && nisab == Giving.OldDefaultNisab) nisab = Giving.DefaultNisab;
+        version = CurrentVersion;
+    }
+
+    public const float MinMouse = 0.5f, MaxMouse = 6f;
+    public const long MinNisab = 10000, MaxNisab = 10000000, NisabStep = 10000;
+
+    /// <summary>The next nisab up or down: multiples of Rs 10,000, with the official figure as a stop of its own.</summary>
+    public static long NextNisab(long now, int dir)
+    {
+        const long own = Giving.DefaultNisab;
+        long next = dir > 0 ? (now / NisabStep + 1) * NisabStep : ((now + NisabStep - 1) / NisabStep - 1) * NisabStep;
+        if (dir > 0 ? now < own && own < next : next < own && own < now) next = own;
+        return Math.Clamp(next, MinNisab, MaxNisab);
     }
 
     public bool Save(string path, out string error)
@@ -69,10 +93,10 @@ public class GameSettings
     public void Clamp()
     {
         quality = Mathf.Clamp(quality, -1, Mathf.Max(0, QualitySettings.names.Length - 1));
-        mouseSpeed = Mathf.Clamp(mouseSpeed, 0.5f, 6f);
+        mouseSpeed = Mathf.Clamp(mouseSpeed, MinMouse, MaxMouse);
         if (Array.IndexOf(ReminderChoices, reminderMinutes) < 0) reminderMinutes = 10;
         if (Array.IndexOf(DayChoices, dayMinutes) < 0) dayMinutes = 48f;
-        nisab = Math.Clamp(nisab, 10000L, 10000000L);
+        nisab = Math.Clamp(nisab, MinNisab, MaxNisab);
     }
 
     /// <summary>Puts the settings into effect in the running game.</summary>
