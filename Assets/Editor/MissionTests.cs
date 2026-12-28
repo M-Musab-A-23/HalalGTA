@@ -168,12 +168,14 @@ public static partial class HalalTests
         int failed0 = mb.failed; trust0 = board.TrustScore;
         Run(mb, allowed * 1.5f + 1f, false, 1f);
         Check(mb.Active == null && mb.failed == failed0 + 1 && board.TrustScore == trust0 && !mb.Last.done && !board.Suspended,
-              $"after 1.5 times the {JobBoard.Clock(allowed)} allowed another crew takes over, nothing lost: {string.Join(" | ", mb.Last.lines)}");
+              $"after 1.5 times the {JobBoard.Clock(allowed)} allowed another crew takes over, no trust lost: {string.Join(" | ", mb.Last.lines)}");
+        Check(!mb.Last.lines.Any(l => l.Contains("Nothing lost")), "a failed mission does not say that nothing was lost: it goes into the record");
 
         // ---- cancelling
         Check(mb.Accept(4) && board.Suspended, "food packs accepted");
         mb.Cancel();
-        Check(mb.Active == null && !board.Suspended && mb.failed == failed0 + 2 && mb.Message.Contains("cancelled"), $"cancelled: \"{mb.Message}\"");
+        Check(mb.Active == null && !board.Suspended && mb.failed == failed0 + 1 && mb.Message.Contains("cancelled") && mb.Last.lines.Any(l => l.StartsWith("Nothing lost")),
+              $"cancelled: \"{mb.Message}\", \"{mb.Last.lines[1]}\", and it does not count as failed ({mb.failed} failed)");
 
         // ---- the clean-up
         Check(mb.Accept(3), "clean-up accepted");
@@ -376,6 +378,8 @@ public static partial class HalalTests
                 bool done = mb.Active == null && sum != null && sum.done;
                 var events = board.TrustLog.Skip(incidents0).Select(e => e.what.ToString()).ToList();
                 Info($"{m.spec.title}: {metres:0} m driven in {JobBoard.Clock(clock - t0)} ({metres / Mathf.Max(1f, clock - t0) * 3.6f:0.0} km/h average, top {top:0}); strongest push felt {mb.PeakAccel:0.0} m/s^2; trust events: {string.Join(", ", events)}");
+                foreach (var hit in board.ImpactLog) Info("    impact " + hit);
+                board.ImpactLog.Clear();
                 Check(done && sum.lines.Any(l => l.Contains("in time")) && sum.lines.Any(l => l.StartsWith("Patient comfort")) && mb.Comfort >= 0.7f && events.Count == 0,
                       $"{m.spec.title}: {(sum != null ? string.Join(" | ", sum.lines) : "not finished")}");
                 if (mb.Active != null) mb.Cancel();
