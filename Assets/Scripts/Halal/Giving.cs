@@ -13,8 +13,13 @@ public class Giving
 {
     public const double Rate = 0.025;
     public const int HawlDays = 354;
-    /// <summary>The usual default nisab, in rupees (the value of 612.36 g of silver changes; settings can set it).</summary>
-    public const long DefaultNisab = 150000;
+    /// <summary>
+    /// The default nisab, in rupees: the official figure for zakat deduction in 2026 (State Bank of Pakistan,
+    /// BPRD Circular Letter 3 of 2026). The value of 612.36 g of silver changes; settings can set it.
+    /// </summary>
+    public const long DefaultNisab = 503529;
+    /// <summary>The default before settings version 2.</summary>
+    public const long OldDefaultNisab = 150000;
 
     /// <summary>Game day the current zakat year began, or -1 while the savings have not reached the nisab.</summary>
     public int hawlStart = -1;
