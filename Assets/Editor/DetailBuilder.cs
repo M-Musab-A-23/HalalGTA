@@ -160,6 +160,8 @@ public static class DetailBuilder
         hud.player = Object.FindFirstObjectByType<PlayerDriver>();
         var data = SliceRoadData.Parse(net && net.roadsJson ? net.roadsJson.text : "{}");
         hud.area = MapAtlasBuilder.Area(data);
+        hud.radarShader = Shader.Find("Hidden/Margalla/Radar");      // (referenced from the scene, or the build leaves it out)
+        AlwaysInclude(hud.radarShader);
         hud.atlas = AtlasUpToDate() ? AssetDatabase.LoadAssetAtPath<Texture2D>(MapAtlasBuilder.AtlasPath) : null;
         if (!hud.atlas)
         {
@@ -171,11 +173,30 @@ public static class DetailBuilder
         EditorUtility.SetDirty(hud);
     }
 
-    /// <summary>Batch: refresh the detail in the saved map scene (-executeMethod DetailBuilder.EnsureAndSave).</summary>
+    /// <summary>Lists a shader under Always Included Shaders in the project's graphics settings (once).</summary>
+    static void AlwaysInclude(Shader shader)
+    {
+        if (!shader || AlwaysIncluded(shader)) return;
+        var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
+        var list = so.FindProperty("m_AlwaysIncludedShaders");
+        list.InsertArrayElementAtIndex(list.arraySize);
+        list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = shader;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        AssetDatabase.SaveAssets();
+    }
+
+    internal static bool AlwaysIncluded(Shader shader)
+    {
+        var list = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]).FindProperty("m_AlwaysIncludedShaders");
+        return Enumerable.Range(0, list.arraySize).Any(i => list.GetArrayElementAtIndex(i).objectReferenceValue == shader);
+    }
+
+    /// <summary>Batch: refresh jobs, halal systems and detail in the saved map scene (-executeMethod DetailBuilder.EnsureAndSave).</summary>
     public static void EnsureAndSave()
     {
         UnityEditor.SceneManagement.EditorSceneManager.OpenScene(IslamabadSliceBuilder.ScenePath);
         JobBuilder.Ensure();
+        HalalBuilder.Ensure();
         Ensure();
         UnityEditor.SceneManagement.EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         if (Application.isBatchMode) EditorApplication.Exit(0);
