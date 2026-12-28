@@ -78,7 +78,7 @@ public static partial class HalalTests
             // ---- pause menu and moving through it
             menu.Show(GameMenu.Page.Pause);
             items = menu.Items();
-            Check(string.Join("|", items.Select(i => i.text)) == "Resume|Missions|Map|Zakat and sadaqah|Record|Settings|Save and go to the title menu|Save and quit", $"pause menu: {string.Join(", ", items.Select(i => i.text))}");
+            Check(string.Join("|", items.Select(i => i.text)) == "Resume|Missions|Map|Zakat and sadaqah|Record|Controls|Settings|Save and go to the title menu|Save and quit", $"pause menu: {string.Join(", ", items.Select(i => i.text))}");
             menu.Navigate(1); menu.Navigate(1);
             Check(items[menu.Selected].text == "Zakat and sadaqah", "down twice: Zakat and sadaqah");
             menu.Navigate(-1); menu.Navigate(-1); menu.Navigate(-1);
@@ -108,16 +108,24 @@ public static partial class HalalTests
             Check(items.Any(i => i.heading && i.text.StartsWith("Zakat is due: Rs 15,000")) && pay != null && pay.enabled && pay.text == "Pay zakat Rs 15,000",
                   $"zakat due: {string.Join(" / ", items.Select(i => i.text))}");
             menu.Select("Pay zakat"); menu.Choose();
+            items = menu.Items();
+            Check(board.Wallet == 600000 && menu.Open == GameMenu.Page.ConfirmGive && items[menu.Selected].text == "Go back" && items.Any(i => i.heading && i.text.Contains("Rs 600,000") && i.text.Contains("Rs 585,000 will be left")),
+                  $"asked before paying, \"Go back\" first: {string.Join(" / ", items.Select(i => i.text))}");
+            menu.Choose();
+            Check(board.Wallet == 600000 && menu.Open == GameMenu.Page.Giving, "Enter once more only goes back: nothing is paid by pressing Enter twice");
+            menu.Select("Pay zakat"); menu.Choose(); menu.Select("Yes, pay"); menu.Choose();
             var next = menu.Items().First(i => i.text.StartsWith("Pay zakat"));
             Check(board.Wallet == 585000 && menu.Note.StartsWith("Zakat paid: Rs 15,000") && next.text.EndsWith("(early)"), $"paid: \"{menu.Note}\"; savings {Fare.Rs(board.Wallet)}; the new year can be paid early: \"{next.text}\"");
             menu.Select("Give Rs 500"); menu.Choose();
-            Check(board.Wallet == 584500 && halal.giving.sadaqahGiven == 500 && menu.Note.StartsWith("Given Rs 500"), $"sadaqah: \"{menu.Note}\"");
+            Check(board.Wallet == 585000 && menu.Open == GameMenu.Page.ConfirmGive, "sadaqah is asked about too");
+            menu.Select("Yes, give Rs 500"); menu.Choose();
+            Check(menu.Open == GameMenu.Page.Giving && board.Wallet == 584500 && halal.giving.sadaqahGiven == 500 && menu.Note.StartsWith("Given Rs 500"), $"sadaqah: \"{menu.Note}\"");
             board.Wallet = 300;
             items = menu.Items();
             Check(items.First(i => i.text == "Give Rs 100").enabled && !items.First(i => i.text == "Give Rs 500").enabled && items.Any(i => i.heading && i.text.StartsWith("Your zakat year ends in")) && !items.First(i => i.text.StartsWith("Pay zakat")).enabled,
                   "with Rs 300 only Rs 100 can be given; the zakat year runs on, but nothing can be paid below the nisab");
             menu.Back();
-            Check(menu.Open == GameMenu.Page.Pause, "Esc: back to the pause menu");
+            Check(menu.Open == GameMenu.Page.Pause && menu.Items()[menu.Selected].text == "Zakat and sadaqah", "Esc: back to the pause menu, on the line it was left from");
 
             // ---- record
             menu.Select("Record"); menu.Choose();
@@ -128,7 +136,7 @@ public static partial class HalalTests
             // ---- settings, applied at once and kept in their file
             menu.Select("Settings"); menu.Choose();
             items = menu.Items();
-            Check(items.Count == 11 && items.Take(10).All(i => i.change != null), $"settings: {string.Join(" / ", items.Select(i => i.text))}");
+            Check(items.Count == 12 && items.Take(11).All(i => i.change != null), $"settings: {string.Join(" / ", items.Select(i => i.text))}");
             void Change(string start, int dir) { menu.Select(start); menu.Items()[menu.Selected].change(dir); }
             float speed = GameSettings.Current.mouseSpeed;
             Change("Mouse speed", 1);
