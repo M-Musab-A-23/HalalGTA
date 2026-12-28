@@ -88,7 +88,7 @@ public class VehicleLights : MonoBehaviour
 
     void Update()
     {
-        if (car.playerControlled)
+        if (car.playerControlled && !GameMenu.IsOpen && !MapHud.FullOpen)
         {
             if (Input.GetKeyDown(KeyCode.L)) headlights = !headlights;
             if (Input.GetKeyDown(KeyCode.Q)) indicator = indicator == Indicator.Left ? Indicator.Off : Indicator.Left;
