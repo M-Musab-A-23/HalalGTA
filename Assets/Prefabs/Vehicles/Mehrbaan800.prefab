@@ -527,7 +527,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: d7298f3a4e58215449d948e4e17fb066, type: 3}
       propertyPath: m_LocalReferencePoint.z
-      value: 0.007888703
+      value: 0.007888704
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: d7298f3a4e58215449d948e4e17fb066, type: 3}
       propertyPath: m_LODs.Array.data[0].screenRelativeHeight
