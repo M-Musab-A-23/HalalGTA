@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/IslamabadSlice.unity
+    guid: 5f0b800e83289c2468c44f32be7cd1fc
+  - enabled: 1
     path: Assets/Scenes/CedarSector.unity
     guid: 33376d6606b70aa47979ed9229b2c801
   - enabled: 1
