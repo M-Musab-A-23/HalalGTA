@@ -150,7 +150,7 @@ for sx in (-1, 1):
     iy = surf_n.end_y(sx * 0.36, 0.80) or 0.9
     rbox("Indicator", (sx * 0.36, iy - 0.004, 0.80), (0.07, 0.03, 0.05), mats["lens_amber"], 0.01)
     ty = surf.end_y(sx * 0.50, 0.62, front=False) or -1.32
-    u, l = P.taillamp("Taillamp_%s" % ("L" if sx < 0 else "R"), col, mats, w=0.12, h=0.20, d=0.05)
+    u, l = P.taillamp("Taillamp_%s" % ("L" if sx < 0 else "R"), col, mats, w=0.12, h=0.20, d=0.05, side=sx)
     for o in (u, l):
         o.location = (sx * 0.50, ty - 0.006, 0.62)
     parts += [u, l]
