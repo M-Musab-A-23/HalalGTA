@@ -12,7 +12,7 @@ using UnityEngine;
 /// </summary>
 public class GameMenu : MonoBehaviour
 {
-    public enum Page { None, Title, Pause, Missions, Giving, Record, Settings, Credits, ConfirmNew }
+    public enum Page { None, Title, Pause, Missions, Giving, Record, Settings, Controls, Credits, ConfirmNew, ConfirmGive }
 
     static GameMenu current;
     public static GameMenu Current => current ? current : current = FindFirstObjectByType<GameMenu>();
@@ -24,7 +24,7 @@ public class GameMenu : MonoBehaviour
     [Tooltip("Show the title menu when the game starts (off in tests and the benchmark).")]
     public bool titleAtStart = true;
 
-    readonly Stack<Page> back = new();
+    readonly Stack<(Page page, int line)> back = new();
     float timeScaleWas = 1f;
     bool active = true;
 
@@ -39,10 +39,15 @@ public class GameMenu : MonoBehaviour
         public bool Can(int dir) => change != null && (can == null || can(dir));
         public bool enabled = true;
         public bool heading;
+        /// <summary>What follows the first ": " is a value, shown in its own column.</summary>
+        public bool columns;
     }
 
     void Awake() { current = this; useGUILayout = false; }
     void OnDestroy() { if (current == this) current = null; if (Open != Page.None && Application.isPlaying) Time.timeScale = 1f; }
+
+    /// <summary>Quitting from the settings or the controls keeps what was changed there.</summary>
+    void OnApplicationQuit() { if (Open == Page.Settings || Open == Page.Controls) SaveSettings(); }
 
     /// <summary>A menu is open: game keys (driving, walking, J, P, E) wait.</summary>
     public static bool IsOpen => current && current.Open != Page.None;
@@ -63,10 +68,14 @@ public class GameMenu : MonoBehaviour
     {
         if (!active) return;
         if (Open == Page.None) { timeScaleWas = Time.timeScale > 0f ? Time.timeScale : 1f; back.Clear(); }
-        else if (page != Open) back.Push(Open);
+        else if (page != Open) back.Push((Open, Selected));
         Open = page;
+        listening = null;
         Selected = FirstEnabled(Items());
         Note = null;
+        follow = true;
+        scroll = 0f;
+        mouseKnown = false;
         if (Application.isPlaying) Time.timeScale = 0f;     // (in the editor's edit mode there is nothing to pause, and the project's time setting stays untouched)
         var clock = GameClock.Current;
         if (clock) clock.frozen = true;
@@ -90,8 +99,15 @@ public class GameMenu : MonoBehaviour
     public void Back()
     {
         if (Open == Page.Title) return;                    // the title menu is left by choosing
-        if (Open == Page.Settings) SaveSettings();
-        if (back.Count > 0) { Open = back.Pop(); Selected = FirstEnabled(Items()); Note = null; }
+        if (Open == Page.Settings || Open == Page.Controls) SaveSettings();
+        listening = null;
+        if (back.Count > 0) {
+            int line;
+            (Open, line) = back.Pop();
+            var items = Items();
+            Selected = line < items.Count && items[line].enabled && !items[line].heading ? line : FirstEnabled(items);      // where the player left it
+            Note = null; follow = true; scroll = 0f; mouseKnown = false;
+        }
         else Close();
     }
 
@@ -101,15 +117,23 @@ public class GameMenu : MonoBehaviour
         if (Open == Page.None)
         {
             if (MapHud.FullOpen || MapHud.EscUsedFrame == Time.frameCount) return;    // Esc closed the full map
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.M) && Missions()) Show(Input.GetKeyDown(KeyCode.M) ? Page.Missions : Page.Pause);
+            if (Input.GetKeyDown(KeyCode.Escape) || GameKeys.Down(GameKeys.Act.Missions) && Missions()) Show(Input.GetKeyDown(KeyCode.Escape) ? Page.Pause : Page.Missions);
             return;
         }
         var items = Items();
+        if (listening.HasValue)                             // the next key pressed becomes the key of that action
+        {
+            var k = GameKeys.Pressed();
+            if (k != KeyCode.None) Assign(k);
+            return;
+        }
+        float wheel = Input.mouseScrollDelta.y;
+        if (Mathf.Abs(wheel) > 0.01f) { scroll -= wheel * 60f; follow = false; }
         if (Input.GetKeyDown(KeyCode.Escape)) Back();
-        else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) Move(items, 1);
-        else if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) Move(items, -1);
-        else if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) Change(items, -1);
-        else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) Change(items, 1);
+        else if (Input.GetKeyDown(KeyCode.DownArrow) || GameKeys.Down(GameKeys.Act.Back)) Move(items, 1);
+        else if (Input.GetKeyDown(KeyCode.UpArrow) || GameKeys.Down(GameKeys.Act.Forward)) Move(items, -1);
+        else if (Input.GetKeyDown(KeyCode.LeftArrow) || GameKeys.Down(GameKeys.Act.Left)) Change(items, -1);
+        else if (Input.GetKeyDown(KeyCode.RightArrow) || GameKeys.Down(GameKeys.Act.Right)) Change(items, 1);
         else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)) Choose(items);
     }
 
@@ -127,7 +151,7 @@ public class GameMenu : MonoBehaviour
         for (int k = 0; k < items.Count; k++)
         {
             i = (i + dir + items.Count) % items.Count;
-            if (items[i].enabled && !items[i].heading) { Selected = i; return; }
+            if (items[i].enabled && !items[i].heading) { Selected = i; follow = true; return; }
         }
     }
 
@@ -168,6 +192,7 @@ public class GameMenu : MonoBehaviour
                     Head($"Your save could not be read.{(jobs.BadCopy != null ? $" A copy was kept as {jobs.BadCopy}." : "")}");
                     if (SaveStore.CanRestore(SaveStore.Path)) Add("Restore last good save", RestoreSave);
                     Add("Start from the beginning", () => { jobs.StartFresh(); Close(); });
+                    Add("Controls", () => Show(Page.Controls));
                     Add("Settings", () => Show(Page.Settings));
                     Add("Credits", () => Show(Page.Credits));
                     Add("Quit", Quit);
@@ -177,6 +202,7 @@ public class GameMenu : MonoBehaviour
                 Add(saved ? "Continue" : "Start", Close);
                 if (saved) Add("New game", () => Show(Page.ConfirmNew));
                 else if (jobs && SaveStore.CanRestore(SaveStore.Path)) Add("Restore last good save", RestoreSave);
+                Add("Controls", () => Show(Page.Controls));
                 Add("Settings", () => Show(Page.Settings));
                 Add("Credits", () => Show(Page.Credits));
                 Add("Quit", Quit);
@@ -187,6 +213,7 @@ public class GameMenu : MonoBehaviour
                 Add("Map", () => { Close(); MapHud.Current?.SetFull(true); }, MapHud.Current);
                 Add("Zakat and sadaqah", () => Show(Page.Giving), Halal.Current);
                 Add("Record", () => Show(Page.Record));
+                Add("Controls", () => Show(Page.Controls));
                 Add("Settings", () => Show(Page.Settings));
                 Add("Save and go to the title menu", () => { jobs?.SaveGame(); back.Clear(); Open = Page.None; Show(Page.Title); });
                 Add("Save and quit", () => { jobs?.SaveGame(); Quit(); });
@@ -200,6 +227,8 @@ public class GameMenu : MonoBehaviour
             case Page.Giving: GivingItems(list); break;
             case Page.Record: RecordItems(list); break;
             case Page.Settings: SettingsItems(list); break;
+            case Page.Controls: ControlItems(list); break;
+            case Page.ConfirmGive: ConfirmGiveItems(list); break;
             case Page.Credits:
                 Head("Margalla Drive, by Muhammad Musab Abdullah");
                 Head(MapCredit.Text);
@@ -257,12 +286,74 @@ public class GameMenu : MonoBehaviour
         else if (h.giving.PaidThisYear) Head($"Zakat for this year is paid. The next year begins in {Words.Count(h.giving.DaysLeft(today), "game day")}.");
         else Head($"Your zakat year ends in {Words.Count(h.giving.DaysLeft(today), "game day")}. On today's savings it would be {Fare.Rs(z)}.");
         bool canZakat = z > 0 && h.giving.hawlStart >= 0 && !h.giving.PaidThisYear;
-        list.Add(new Item { text = canZakat ? $"Pay zakat {Fare.Rs(z)}{(h.giving.Due(jobs.Wallet, nisab, today) ? "" : " (early)")}" : "Pay zakat (nothing to pay now)", enabled = canZakat, enter = () => { long paid = h.PayZakat(); Note = paid > 0 ? $"Zakat paid: {Fare.Rs(paid)}. May it be accepted." : "Nothing paid"; } });
+        list.Add(new Item { text = canZakat ? $"Pay zakat {Fare.Rs(z)}{(h.giving.Due(jobs.Wallet, nisab, today) ? "" : " (early)")}" : "Pay zakat (nothing to pay now)", enabled = canZakat, enter = () => AskToGive(z, true) });
         Head($"Sadaqah, to the Margalla Welfare Trust (given so far {Fare.Rs(h.giving.sadaqahGiven)}):");
         foreach (long amount in new long[] { 100, 500, 1000, 5000 })
-            list.Add(new Item { text = $"Give {Fare.Rs(amount)}", enabled = jobs.Wallet >= amount, enter = () => Note = h.GiveSadaqah(amount) ? $"Given {Fare.Rs(amount)} in sadaqah. May it be accepted." : "Not enough in your savings" });
+            list.Add(new Item { text = $"Give {Fare.Rs(amount)}", enabled = jobs.Wallet >= amount, enter = () => AskToGive(amount, false) });
         list.Add(new Item { text = "Back", enter = Back });
     }
+
+    long giving;
+    bool givingZakat;
+
+    void AskToGive(long amount, bool zakat) { giving = amount; givingZakat = zakat; Show(Page.ConfirmGive); }
+
+    /// <summary>Nothing is paid on one press of Enter: the amount and what is left are shown first, with "Go back" chosen.</summary>
+    void ConfirmGiveItems(List<Item> list)
+    {
+        var h = Halal.Current;
+        var jobs = JobBoard.Current;
+        if (h && jobs)
+        {
+            list.Add(new Item { heading = true, enabled = false, text = givingZakat ? $"Pay {Fare.Rs(giving)} in zakat?" : $"Give {Fare.Rs(giving)} in sadaqah to the Margalla Welfare Trust?" });
+            list.Add(new Item { heading = true, enabled = false, text = $"Your savings are {Fare.Rs(jobs.Wallet)}; {Fare.Rs(jobs.Wallet - giving)} will be left." });
+        }
+        list.Add(new Item { text = "Go back", enter = Back });
+        if (h && jobs) list.Add(new Item { text = givingZakat ? $"Yes, pay {Fare.Rs(giving)}" : $"Yes, give {Fare.Rs(giving)}", enabled = jobs.Wallet >= giving, enter = GiveNow });
+    }
+
+    void GiveNow()
+    {
+        var h = Halal.Current;
+        string said;
+        if (givingZakat) { long paid = h.PayZakat(); said = paid > 0 ? $"Zakat paid: {Fare.Rs(paid)}. May it be accepted." : "Nothing paid"; }
+        else said = h.GiveSadaqah(giving) ? $"Given {Fare.Rs(giving)} in sadaqah. May it be accepted." : "Not enough in your savings";
+        Back();
+        Note = said;
+    }
+
+    // ------------------------------------------------------------------ controls
+    GameKeys.Act? listening;
+    /// <summary>The menu waits for the new key of an action.</summary>
+    public bool Listening => listening.HasValue;
+
+    void ControlItems(List<Item> list)
+    {
+        foreach (var (when, title) in new[] { (GameKeys.When.OnFoot, "On foot"), (GameKeys.When.Driving, "Driving"), (GameKeys.When.Anywhere, "Anywhere") })
+        {
+            list.Add(new Item { text = title, heading = true, enabled = false });
+            foreach (var d in GameKeys.All.Where(d => d.when == when))
+            {
+                var act = d.act;
+                list.Add(new Item { text = $"{d.text}: {(listening == act ? "press a key" : GameKeys.Name(act))}", columns = true, enter = () => { listening = act; Note = $"Press the new key for \"{d.text}\". Esc: leave it as it is"; } });
+            }
+        }
+        list.Add(new Item { text = "The arrow keys walk and drive too, the mouse looks round, and Esc is always the menu.", heading = true, enabled = false });
+        list.Add(new Item { text = "Reset to defaults", enabled = GameKeys.AnyChanged, enter = () => { GameKeys.Reset(); KeepKeys(); Note = "All keys are back to the game's own"; Select("Back"); } });
+        list.Add(new Item { text = "Back", enter = Back });
+    }
+
+    /// <summary>The key pressed for the action being changed (public for tests).</summary>
+    public void Assign(KeyCode k)
+    {
+        if (!listening.HasValue) return;
+        var act = listening.Value;
+        if (k == KeyCode.Escape) { listening = null; Note = "Left as it was"; return; }
+        if (GameKeys.Set(act, k, out string said)) { listening = null; KeepKeys(); }
+        Note = said;
+    }
+
+    static void KeepKeys() => GameSettings.Current.keys = GameKeys.Save();
 
     void RecordItems(List<Item> list)
     {
@@ -288,6 +379,7 @@ public class GameMenu : MonoBehaviour
             Setting(text, d => set(all[Mathf.Clamp(Array.IndexOf(all, now) + d, 0, all.Length - 1)]), d => Array.IndexOf(all, now) + d >= 0 && Array.IndexOf(all, now) + d < all.Length);
         Setting($"Graphics quality: {(ql >= 0 && ql < q.Length ? q[ql] : "default")}", d => s.quality = Mathf.Clamp(ql + d, 0, q.Length - 1), d => ql + d >= 0 && ql + d < q.Length);
         Setting($"Full screen: {(s.fullScreen ? "on" : "off")}", d => s.fullScreen = !s.fullScreen);
+        Choice($"Text size: {s.textSize} %", GameSettings.TextChoices, s.textSize, v => s.textSize = v);
         Setting($"Mouse speed: {s.mouseSpeed:0.0}", d => s.mouseSpeed = Mathf.Round((s.mouseSpeed + d * 0.2f) * 10f) / 10f, d => d < 0 ? s.mouseSpeed > GameSettings.MinMouse + 0.01f : s.mouseSpeed < GameSettings.MaxMouse - 0.01f);
         Setting($"Invert mouse up and down: {(s.invertMouseY ? "on" : "off")}", d => s.invertMouseY = !s.invertMouseY);
         Setting($"Prayer reminders: {(s.prayerReminders ? "on" : "off")}", d => s.prayerReminders = !s.prayerReminders);
@@ -312,6 +404,8 @@ public class GameMenu : MonoBehaviour
     {
         JobBoard.Current?.ResetProgress();
         Halal.Current?.ResetProgress();
+        GameSettings.Current.hintsSeen = 0;
+        HudText.Messages.Clear();
         JobBoard.Current?.SaveGame();
     }
 
@@ -326,82 +420,130 @@ public class GameMenu : MonoBehaviour
 
     // ------------------------------------------------------------------ drawing
     GUIStyle style;
-    readonly List<Rect> rows = new();
     Vector2 mouseWas;
+    bool mouseKnown;                                       // a pointer that only lies there when a page opens selects nothing
+    float scroll;
+    bool follow = true;                                    // keep the selected line in view (until the wheel is turned)
+
+    /// <summary>Where every line goes: rows as tall as their wrapped text, scrolled so that the page fits (public for tests).</summary>
+    public class Layout
+    {
+        public List<Rect> rows = new();                    // on the screen; rows not wholly inside the page are not drawn
+        public Rect page;
+        public float total, line;
+        public bool Shown(int i) => rows[i].yMin >= page.yMin - 0.5f && rows[i].yMax <= page.yMax + 0.5f;
+        public float MostScroll => Mathf.Max(0f, total - page.height);
+    }
+
+    static void Split(Item it, out string label, out string value)
+    {
+        int colon = it.change != null || it.columns ? it.text.IndexOf(": ") : -1;
+        label = colon > 0 ? it.text.Substring(0, colon) : it.text;
+        value = colon > 0 ? it.text.Substring(colon + 2) : null;
+    }
+
+    public static Layout Arrange(List<Item> items, GUIStyle style, float width, float height, int selected, bool follow, ref float scroll)
+    {
+        float line = style.fontSize * 1.9f, w = Mathf.Min(width - 32f, style.fontSize * 46f);
+        var l = new Layout { line = line };
+        float top = height * 0.10f + line * 1.9f;
+        l.page = new Rect((width - w) * 0.5f, top, w, height - top - line * 3.4f);
+        style.wordWrap = true;
+        var tall = new float[items.Count];
+        for (int i = 0; i < items.Count; i++)
+        {
+            Split(items[i], out string label, out string value);
+            float room = value != null ? w * 0.5f : w;
+            tall[i] = Mathf.Max(line, style.CalcHeight(new GUIContent("> " + label), room) + line * 0.3f);
+            if (value != null) tall[i] = Mathf.Max(tall[i], style.CalcHeight(new GUIContent(value), w * 0.5f - line * 2f) + line * 0.2f);
+            l.total += tall[i];
+        }
+        if (follow && selected < items.Count)
+        {
+            float before = 0f;
+            for (int i = 0; i < selected; i++) before += tall[i];
+            // the headings just above the first line that can be chosen stay in view with it
+            if (selected == FirstEnabled(items)) before = 0f;
+            float after = 0f;
+            for (int i = 0; i <= selected; i++) after += tall[i];
+            scroll = Mathf.Clamp(scroll, after - l.page.height, before);
+        }
+        scroll = Mathf.Clamp(scroll, 0f, l.MostScroll);
+        float y = l.page.y - scroll;
+        for (int i = 0; i < items.Count; i++) { l.rows.Add(new Rect(l.page.x, y, w, tall[i])); y += tall[i]; }
+        return l;
+    }
 
     void OnGUI()
     {
         if (Open == Page.None) return;
         GUI.depth = -100;                                  // over the game's own lines
-        style ??= new GUIStyle(GUI.skin.label) { wordWrap = false };
-        style.fontSize = Mathf.Max(14, Screen.height / 42);
-        float line = style.fontSize * 1.9f;
+        style ??= new GUIStyle(GUI.skin.label) { padding = new RectOffset(0, 0, 0, 0) };
+        style.fontSize = Hud.FontSize(14, 42);
         var items = Items();
-        if (Event.current.type == EventType.Repaint)
-        {
-            Hud.Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.03f, 0.05f, 0.06f, Open == Page.Title ? 0.62f : 0.5f));
-        }
-        float w = Mathf.Min(Screen.width - 32f, style.fontSize * 46f);
-        float x = (Screen.width - w) * 0.5f, y = Screen.height * 0.16f;
+        bool paint = Event.current.type == EventType.Repaint;
+        if (paint) Hud.Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.03f, 0.05f, 0.06f, Open == Page.Title ? 0.62f : 0.72f));
+        var l = Arrange(items, style, Screen.width, Screen.height, Selected, follow, ref scroll);
+        float line = l.line, x = l.page.x, w = l.page.width;
         string title = Open switch
         {
-            Page.Title => "Margalla Drive", Page.Pause => "Paused", Page.Missions => "Missions", Page.Giving => "Zakat and sadaqah",
-            Page.Record => "Record", Page.Settings => "Settings", Page.Credits => "Credits", Page.ConfirmNew => "New game", _ => "",
+            Page.Title => "Margalla Drive", Page.Pause => "Paused", Page.Missions => "Missions", Page.Giving => "Zakat and sadaqah", Page.ConfirmGive => "Zakat and sadaqah",
+            Page.Record => "Record", Page.Settings => "Settings", Page.Controls => "Controls", Page.Credits => "Credits", Page.ConfirmNew => "New game", _ => "",
         };
-        int big = style.fontSize;
-        style.fontSize = Mathf.RoundToInt(big * (Open == Page.Title ? 2.2f : 1.4f));
-        if (Event.current.type == EventType.Repaint) Hud.Label(style, new Rect(x, y, w, line * 1.6f), title, TextAnchor.MiddleLeft, new Color(1f, 0.92f, 0.6f));
-        style.fontSize = big;
-        y += line * 2f;
-        rows.Clear();
+        Vector2 mouse = Event.current.mousePosition;
+        if (paint)
+        {
+            int big = style.fontSize;
+            style.fontSize = Mathf.RoundToInt(big * (Open == Page.Title ? 2f : 1.4f));
+            Hud.Label(style, new Rect(x, Screen.height * 0.10f - line * 0.4f, w, line * 2f), title, TextAnchor.MiddleLeft, new Color(1f, 0.92f, 0.6f));
+            style.fontSize = big;
+            var faint = new Color(1f, 1f, 1f, 0.6f);
+            if (scroll > 1f) Hud.Label(style, new Rect(x, l.page.y - line * 0.9f, w, line * 0.8f), "more above", TextAnchor.MiddleRight, faint);
+            if (scroll < l.MostScroll - 1f) Hud.Label(style, new Rect(x, l.page.yMax, w, line * 0.8f), "more below", TextAnchor.MiddleRight, faint);
+        }
         for (int i = 0; i < items.Count; i++)
         {
-            var r = new Rect(x, y, w, line);
-            rows.Add(r);
+            if (!l.Shown(i)) continue;
+            var r = l.rows[i];
             var it = items[i];
+            bool can = it.enabled && !it.heading;
             // a built game gets no MouseMove events, so the pointer is followed from one drawing to the next
-            if (Event.current.type == EventType.Repaint && Event.current.mousePosition != mouseWas && r.Contains(Event.current.mousePosition) && it.enabled && !it.heading) Selected = i;
-            Rect less = default, more = default;
-            string label = it.text, value = null;
-            int colon = it.change != null ? it.text.IndexOf(": ") : -1;
-            if (colon > 0)
-            {
-                label = it.text.Substring(0, colon);
-                value = it.text.Substring(colon + 2);
-                less = new Rect(x + w * 0.5f, y, line, line);
-                more = new Rect(x + w - line, y, line, line);
-            }
-            if (Event.current.type == EventType.MouseDown && r.Contains(Event.current.mousePosition) && it.enabled && !it.heading)
+            if (paint && !Listening && mouseKnown && mouse != mouseWas && r.Contains(mouse) && can && Selected != i) { Selected = i; follow = false; }
+            Split(it, out string label, out string value);
+            Rect less = new(x + w * 0.5f, r.y, line, r.height), more = new(x + w - line, r.y, line, r.height);
+            if (Event.current.type == EventType.MouseDown && !Listening && r.Contains(mouse) && can)
             {
                 Selected = i;
-                int dir = Event.current.button == 1 || value != null && less.Contains(Event.current.mousePosition) ? -1 : 1;
+                int dir = Event.current.button == 1 || value != null && less.Contains(mouse) ? -1 : 1;
                 if (it.change != null) { if (it.Can(dir)) it.change(dir); }
                 else Choose(items);
                 Event.current.Use();
                 return;
             }
-            if (Event.current.type == EventType.Repaint)
+            if (!paint) continue;
+            bool sel = i == Selected && can;
+            if (sel) Hud.Box(new Rect(r.x - 10f, r.y + 2f, w + 20f, r.height - 4f), new Color(1f, 1f, 1f, 0.12f));
+            Color c = it.heading ? new Color(0.78f, 0.86f, 0.9f) : !it.enabled ? new Color(1f, 1f, 1f, 0.38f) : sel ? new Color(1f, 0.92f, 0.6f) : Color.white;
+            if (value == null) { Hud.Label(style, r, (it.heading ? "" : sel ? "> " : "  ") + label, TextAnchor.MiddleLeft, c); continue; }
+            Hud.Label(style, new Rect(r.x, r.y, w * 0.5f, r.height), (sel ? "> " : "  ") + label, TextAnchor.MiddleLeft, c);
+            Hud.Label(style, new Rect(less.xMax, r.y, more.x - less.xMax, r.height), value, TextAnchor.MiddleCenter, c);
+            if (it.change == null) continue;
+            foreach (var (box, dir, sign) in new[] { (less, -1, "<"), (more, 1, ">") })
             {
-                bool sel = i == Selected && it.enabled && !it.heading;
-                if (sel) Hud.Box(new Rect(x - 10f, y + 2f, w + 20f, line - 4f), new Color(1f, 1f, 1f, 0.12f));
-                Color c = it.heading ? new Color(0.78f, 0.86f, 0.9f) : !it.enabled ? new Color(1f, 1f, 1f, 0.38f) : sel ? new Color(1f, 0.92f, 0.6f) : Color.white;
-                Hud.Label(style, r, (sel ? "> " : "  ") + label, TextAnchor.MiddleLeft, c);
-                if (value != null)
-                {
-                    Hud.Label(style, new Rect(less.xMax, y, more.x - less.xMax, line), value, TextAnchor.MiddleCenter, c);
-                    foreach (var (box, dir, sign) in new[] { (less, -1, "<"), (more, 1, ">") })
-                    {
-                        bool can = it.Can(dir), over = can && box.Contains(Event.current.mousePosition);
-                        Hud.Box(new Rect(box.x + 3f, box.y + 4f, box.width - 6f, box.height - 8f), new Color(1f, 1f, 1f, over ? 0.35f : can ? 0.16f : 0.05f));
-                        Hud.Label(style, box, sign, TextAnchor.MiddleCenter, can ? Color.white : new Color(1f, 1f, 1f, 0.25f));
-                    }
-                }
+                bool on = it.Can(dir), over = on && box.Contains(mouse);
+                Hud.Box(new Rect(box.x + 3f, box.y + 4f, box.width - 6f, box.height - 8f), new Color(1f, 1f, 1f, over ? 0.35f : on ? 0.16f : 0.05f));
+                Hud.Label(style, box, sign, TextAnchor.MiddleCenter, on ? Color.white : new Color(1f, 1f, 1f, 0.25f));
             }
-            y += line;
         }
-        if (Event.current.type == EventType.Repaint) mouseWas = Event.current.mousePosition;
-        if (Note != null && Event.current.type == EventType.Repaint) Hud.Label(style, new Rect(x, y + line * 0.5f, w, line), Note, TextAnchor.MiddleLeft, new Color(0.65f, 0.95f, 0.75f));
-        if (Event.current.type == EventType.Repaint)
-            Hud.Label(style, new Rect(x, Screen.height - line * 1.8f, w, line), Open == Page.Title ? "Arrows and Enter, or the mouse" : Open == Page.Settings ? "Up and down choose, left and right change, or click < and >. Esc: back" : "Arrows and Enter, or the mouse. Esc: back", TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.6f));
+        if (!paint) return;
+        mouseWas = mouse;
+        mouseKnown = true;
+        float foot = l.page.yMax + line * 0.7f;
+        if (Note != null) Hud.Label(style, new Rect(x, foot, w, line * 1.3f), Note, TextAnchor.MiddleLeft, new Color(0.65f, 0.95f, 0.75f));
+        string help = Listening ? "Press a key. Esc: leave it as it is"
+            : Open == Page.Title ? "Arrows and Enter, or the mouse"
+            : Open == Page.Settings ? "Up and down choose, left and right change, or click < and >. Esc: back"
+            : Open == Page.Controls ? "Enter or a click, then the new key. Esc: back" : "Arrows and Enter, or the mouse. Esc: back";
+        Hud.Label(style, new Rect(x, Screen.height - line * 1.4f, w, line * 1.3f), help, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.6f));
     }
 }
