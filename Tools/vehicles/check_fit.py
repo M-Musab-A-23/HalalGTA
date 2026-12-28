@@ -1,12 +1,13 @@
-"""Fit check for vehicle details: headlamps and rain gutters must sit on the body.
+"""Fit check for vehicle details: lamps and rain gutters must sit on the body.
 
     blender -b --python Tools/vehicles/check_fit.py -- car_kohistan.py car_pothohar.py car_dhoke.py
 
 Each car script runs up to its "assemble" section (parts still separate), then:
-- Headlamp lenses: a 3 x 3 grid on each lens front face is ray-cast along the lens normal.
+- Head and tail lamp lenses: a 3 x 3 grid on each lens front face is ray-cast along the lens normal.
   FAIL if any body part is in front of the lens (buried), if the centre or an edge middle is
   more than LAMP_FLUSH off the body (lamp standing off the nose), or if a corner overhangs a
   rounded nose by more than the lamp housing can close (housing depth - 10 mm: no see-through).
+  Tail lamps sit at the rounded rear corners: there the edge middles count as corners.
 - Rain gutters (objects named RainGutter*): every vertex within GUTTER_GAP of another part.
 Writes Verification/Vehicles/FitCheck.txt; exit code 1 if anything fails.
 """
@@ -47,15 +48,16 @@ def check_car(script):
               and not o.name.startswith("_")]
     lines, ok = [], True
 
-    lenses = [o for o in meshes if o.name.startswith("Headlamp_") and o.name.endswith("_lens")]
-    body = tree_of([o for o in meshes if not o.name.startswith("Headlamp_")])
+    lenses = [o for o in meshes if o.name.startswith(("Headlamp_", "Taillamp_")) and o.name.endswith("_lens")]
+    body = tree_of([o for o in meshes if not o.name.startswith(("Headlamp_", "Taillamp_"))])
     for lens in sorted(lenses, key=lambda o: o.name):
         bb = [Vector(c) for c in lens.bound_box]
         x0, x1 = min(c.x for c in bb), max(c.x for c in bb)
         z0, z1 = min(c.z for c in bb), max(c.z for c in bb)
-        yf = max(c.y for c in bb)
+        rear = lens.name.startswith("Taillamp_")            # faces -Y
+        yf = min(c.y for c in bb) if rear else max(c.y for c in bb)
         mw = lens.matrix_world
-        n = (mw.to_3x3() @ Vector((0, 1, 0))).normalized()
+        n = (mw.to_3x3() @ Vector((0, -1 if rear else 1, 0))).normalized()
         unit = bpy.data.objects.get(lens.name[:-len("_lens")] + "_unit")
         depth = (max(c[1] for c in unit.bound_box) - min(c[1] for c in unit.bound_box)) if unit else 0.06
         corner_limit = max(0.0, depth - 0.010)
@@ -74,8 +76,8 @@ def check_car(script):
                     buried += 1
                 behind = body.ray_cast(p, -n, 0.5)
                 g = behind[3] if behind[0] is not None else 0.5
-                if fx != 0.5 and fz != 0.5:
-                    corner_gap = max(corner_gap, g)     # corners may overhang a rounded nose...
+                if fx != 0.5 and fz != 0.5 or rear and (fx, fz) != (0.5, 0.5):
+                    corner_gap = max(corner_gap, g)     # corners may overhang a rounded nose (tail lamps wrap the corner of the car)...
                 else:
                     flush_gap = max(flush_gap, g)       # ...the centre and edge middles must sit flush
         good = buried == 0 and flush_gap <= LAMP_FLUSH and corner_gap <= corner_limit
