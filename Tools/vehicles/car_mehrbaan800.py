@@ -141,13 +141,13 @@ rbox("Badge", (0, gy + 0.022, 0.64), (0.07, 0.006, 0.035), mats["chrome"], 0.012
 for sx in (-1, 1):
     x = sx * 0.465
     y = (surf.end_y(x, 0.64) or 1.63)
-    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.30, h=0.15, d=0.12, projector=False)
+    u, l = P.headlamp(f"Headlamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.30, h=0.15, d=0.12, projector=False, side=sx)
     for o in (u, l):
         o.location = (x, y + 0.003, 0.64)
     parts += [u, l]
     x = sx * 0.6
     y = (surf.end_y(x, 0.72, front=False) or -1.62)
-    u, l = P.taillamp(f"Taillamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.13, h=0.30, d=0.1)
+    u, l = P.taillamp(f"Taillamp_{'L' if sx < 0 else 'R'}", col, mats, w=0.13, h=0.30, d=0.1, side=sx)
     for o in (u, l):
         o.location = (x, y - 0.003, 0.72)
     parts += [u, l]
