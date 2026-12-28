@@ -42,7 +42,7 @@ public static class LivingCityTests
 
     public static void RunAll()
     {
-        bool all = DayNightTests() & SirenTests();
+        bool all = DayNightTests() & GiveWayTests() & SirenTests();
         if (Application.isBatchMode) EditorApplication.Exit(all ? 0 : 2);
     }
 
@@ -102,6 +102,69 @@ public static class LivingCityTests
         Shader.SetGlobalFloat("_Night", 0f);
         sd.Clear();
         net.Clear();
+    });
+
+    // ------------------------------------------------------------------ giving way to the player beside
+    /// <summary>
+    /// A car in the right-hand lane turns left across the lane the player drives in. With the player
+    /// alongside it must let them by first; with nobody there it turns without waiting.
+    /// </summary>
+    internal static bool GiveWayTests() => Report("Turning across the player test", "GiveWayTest.txt", () =>
+    {
+        var previous = Physics.simulationMode;
+        Physics.simulationMode = SimulationMode.Script;
+        try
+        {
+            foreach (var (start, name) in new[] { (float.NaN, "nobody beside"), (6f, "the player a little ahead"), (0f, "the player alongside"), (-6f, "the player just behind"), (-12f, "the player coming up") })
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                ground.transform.localScale = new Vector3(400f, 1f, 400f);
+                ground.transform.position = Vector3.down * 0.5f;
+                LaneNode Node(float x, float z) { var n = new GameObject("Node").AddComponent<LaneNode>(); n.transform.position = new Vector3(x, 0f, z); n.speedLimitKmh = 40f; return n; }
+                var nodes = new[] { Node(4f, 20f), Node(4f, 40f), Node(-8f, 50f), Node(-40f, 60f), Node(-80f, 60f) };
+                for (int i = 0; i + 1 < nodes.Length; i++) nodes[i].next.Add(nodes[i + 1]);
+                CarController Car(string model, Vector3 at, float kmh)
+                {
+                    var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Vehicles/{model}.prefab"));
+                    go.transform.position = at + Vector3.up * 0.1f;
+                    var c = go.GetComponent<CarController>();
+                    c.Prepare();
+                    Physics.SyncTransforms();
+                    c.Body.linearVelocity = Vector3.forward * kmh / 3.6f;
+                    return c;
+                }
+                var car = Car("Rawal18", new Vector3(4f, 0f, 0f), 36f);
+                var agent = car.gameObject.AddComponent<TrafficAgent>();
+                agent.seed = 1;
+                agent.target = nodes[0];
+                agent.Init();
+                CarController van = null;
+                if (!float.IsNaN(start))
+                {
+                    van = Car("Dhoke", new Vector3(0f, 0f, start), 25f);
+                    PlayerDriver.DrivenForTest(van);
+                }
+                float nearest = float.MaxValue, turned = -1f;
+                for (int i = 0; i < 1500 && turned < 0f; i++)
+                {
+                    agent.Drive(); car.Step();
+                    if (van) { van.steer = Mathf.Clamp(-van.transform.position.x * 0.05f - van.transform.forward.x, -1f, 1f); van.throttle = van.SpeedKmh < 25f ? 0.5f : 0f; van.brake = 0f; van.Step(); }
+                    Physics.Simulate(0.02f);
+                    if (van && Physics.ComputePenetration(car.GetComponent<BoxCollider>(), car.transform.position, car.transform.rotation, van.GetComponent<BoxCollider>(), van.transform.position, van.transform.rotation, out _, out _)) nearest = 0f;
+                    if (van) nearest = Mathf.Min(nearest, Vector3.Distance(car.GetComponent<BoxCollider>().ClosestPoint(van.transform.position + Vector3.up), van.GetComponent<BoxCollider>().ClosestPoint(car.transform.position + Vector3.up)));
+                    if (car.transform.position.x < -30f) turned = i * 0.02f;
+                }
+                Check(turned > 0f && (!van || nearest > 0.3f), $"{name}: the car makes its turn in {turned:0.0} s{(van ? $", never closer than {nearest:0.0} m" : "")}");
+                if (!van) Check(turned < 12f, "without waiting for anyone");
+                PlayerDriver.DrivenForTest(null);
+            }
+        }
+        finally
+        {
+            PlayerDriver.DrivenForTest(null);
+            Physics.simulationMode = previous;
+        }
     });
 
     // ------------------------------------------------------------------ siren
