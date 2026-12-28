@@ -22,6 +22,8 @@ public class MapHud : MonoBehaviour
     public PlayerDriver player;
     public SliceNetwork network;
     public KeyCode mapKey = KeyCode.G;
+    [Tooltip("Hidden/Margalla/Radar. Assigned here so the build keeps it: a shader only found by name is stripped.")]
+    public Shader radarShader;
 
     public static MapHud Current { get; private set; }
     public static bool FullOpen => Current && Current.full;
@@ -34,6 +36,13 @@ public class MapHud : MonoBehaviour
     public string GoalName { get; private set; }
     public Vector3? Goal { get; private set; }
     public Color GoalColor { get; private set; }
+
+    /// <summary>The map can be drawn: its picture and its shader are both there.</summary>
+    public bool Available => atlas && radarMat;
+    public bool IsFull => full;
+    /// <summary>What the map has to say (it could not be opened).</summary>
+    public string Message { get; private set; }
+    float messageUntil;
 
     bool full, shown = true;
     float timeScaleWas = 1f;
@@ -66,13 +75,27 @@ public class MapHud : MonoBehaviour
         if (full && Application.isPlaying) Time.timeScale = timeScaleWas;
     }
 
+    /// <summary>Makes the materials the map is drawn with (Start; editor tests call it).</summary>
+    public void MakeMaterials()
+    {
+        var radar = radarShader ? radarShader : Shader.Find("Hidden/Margalla/Radar");
+        radarMat = radar ? new Material(radar) { hideFlags = HideFlags.HideAndDontSave } : null;
+        // both are in every build: Internal-Colored with the engine, Sprites/Default in Always Included Shaders
+        var line = Shader.Find("Hidden/Internal-Colored");
+        if (!line) line = Shader.Find("Sprites/Default");
+        lineMat = line ? new Material(line) { hideFlags = HideFlags.HideAndDontSave } : null;
+        if (lineMat)
+        {
+            lineMat.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+            lineMat.SetInt("_Cull", 0);
+        }
+        if (!Available || !lineMat)
+            Debug.LogError($"MapHud: the map cannot be drawn (picture {(atlas ? "ok" : "missing")}, map shader {(radarMat ? "ok" : "missing")}, line shader {(lineMat ? "ok" : "missing")})");
+    }
+
     void Start()
     {
-        var radar = Shader.Find("Hidden/Margalla/Radar");
-        if (radar) radarMat = new Material(radar) { hideFlags = HideFlags.HideAndDontSave };
-        lineMat = new Material(Shader.Find("Hidden/Internal-Colored")) { hideFlags = HideFlags.HideAndDontSave };
-        lineMat.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
-        lineMat.SetInt("_Cull", 0);
+        MakeMaterials();
         if (!player) player = FindAnyObjectByType<PlayerDriver>();
         if (!network) network = FindAnyObjectByType<SliceNetwork>();
         viewCentre = new Vector2(area.x + area.z * 0.5f, area.y + area.w * 0.5f);
@@ -100,6 +123,7 @@ public class MapHud : MonoBehaviour
     void Update()
     {
         if (!shown || !Me) return;
+        if (Message != null && Time.unscaledTime > messageUntil) Message = null;
         if (Input.GetKeyDown(mapKey) && !GameMenu.IsOpen) SetFull(!full);
         else if (full && Input.GetKeyDown(KeyCode.Escape)) { SetFull(false); EscUsedFrame = Time.frameCount; }
         if (full) FullInput();
@@ -112,6 +136,13 @@ public class MapHud : MonoBehaviour
     public void SetFull(bool on)
     {
         if (on == full) return;
+        if (on && !Available)                    // never stop the game for a map that cannot be shown
+        {
+            Message = "The map is not available";
+            messageUntil = Time.unscaledTime + 4f;
+            Debug.LogError($"MapHud: the full map was not opened (picture {(atlas ? "ok" : "missing")}, map shader {(radarMat ? "ok" : "missing")})");
+            return;
+        }
         full = on;
         if (on)
         {
@@ -122,7 +153,11 @@ public class MapHud : MonoBehaviour
             viewScale = 2.5f;
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
         }
-        else if (Application.isPlaying) Time.timeScale = timeScaleWas;
+        else if (Application.isPlaying)
+        {
+            Time.timeScale = timeScaleWas;
+            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;      // the mouse looks round again
+        }
     }
 
     void FullInput()
@@ -155,8 +190,11 @@ public class MapHud : MonoBehaviour
         {
             var w = ScreenToWorld(Input.mousePosition);
             float y = SliceBenchmark.GroundY(w.x, w.y);
-            Waypoint = new Vector3(w.x, float.IsNaN(y) ? 0f : y, w.y);
-            nextRoute = 0f;
+            if (!float.IsNaN(y))                    // (outside the city there is nowhere to go)
+            {
+                Waypoint = new Vector3(w.x, y, w.y);
+                nextRoute = 0f;
+            }
         }
         if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Backspace)) { Waypoint = null; nextRoute = 0f; }
         viewCentre.x = Mathf.Clamp(viewCentre.x, area.x, area.x + area.z);
@@ -238,8 +276,11 @@ public class MapHud : MonoBehaviour
     // ------------------------------------------------------------------ drawing
     void OnGUI()
     {
-        if (!shown || !Me || Event.current.type != EventType.Repaint || !atlas || !radarMat) return;
-        style ??= new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(12, Screen.height / 60), fontStyle = FontStyle.Bold };
+        if (!shown || !Me || Event.current.type != EventType.Repaint) return;
+        style ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+        style.fontSize = Mathf.Max(12, Screen.height / 60);
+        if (Message != null) Hud.Label(style, new Rect(0f, Screen.height * 0.70f, Screen.width, style.fontSize * 1.7f), Message, TextAnchor.MiddleCenter, Color.white);
+        if (!Available) return;
         GUI.depth = -50;          // over the rest of the HUD (the full map covers it)
         if (full) DrawFull();
         else if (!GameMenu.IsOpen) DrawRadar();
@@ -372,7 +413,7 @@ public class MapHud : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ primitives (GUI pixels, y down)
-    void Begin() { GL.PushMatrix(); lineMat.SetPass(0); GL.LoadPixelMatrix(0, Screen.width, Screen.height, 0); }
+    void Begin() { GL.PushMatrix(); if (lineMat) lineMat.SetPass(0); GL.LoadPixelMatrix(0, Screen.width, Screen.height, 0); }
     static void End() => GL.PopMatrix();
 
     static void Segment(Vector2 a, Vector2 b, float w, Color col)
