@@ -24,9 +24,16 @@ public class GameSettings
     public bool realPrayerTimes;
     public float dayMinutes = 48f;
     public long nisab = Giving.DefaultNisab;
+    /// <summary>Size of all text on screen, in percent.</summary>
+    public int textSize = 100;
+    /// <summary>The keys the player has changed (GameKeys).</summary>
+    public string[] keys = Array.Empty<string>();
+    /// <summary>First-time hints already shown, one bit each (FirstHints).</summary>
+    public int hintsSeen;
 
     public static readonly int[] ReminderChoices = { 5, 10, 15, 20 };
     public static readonly float[] DayChoices = { 24f, 48f, 96f };
+    public static readonly int[] TextChoices = { 100, 125, 150 };
 
     public const string FileName = "margalla_settings.json", EditorFileName = "margalla_settings_editor.json";
     public static string PathOverride;
@@ -35,7 +42,7 @@ public class GameSettings
 
     static GameSettings current;
     /// <summary>The settings in use (loaded on first use).</summary>
-    public static GameSettings Current { get => current ??= Load(Path, out _); set => current = value; }
+    public static GameSettings Current { get { if (current == null) Current = Load(Path, out _); return current; } set { current = value; GameKeys.Load(value?.keys); } }
 
     public static GameSettings Load(string path, out string note)
     {
@@ -97,6 +104,8 @@ public class GameSettings
         if (Array.IndexOf(ReminderChoices, reminderMinutes) < 0) reminderMinutes = 10;
         if (Array.IndexOf(DayChoices, dayMinutes) < 0) dayMinutes = 48f;
         nisab = Math.Clamp(nisab, MinNisab, MaxNisab);
+        if (Array.IndexOf(TextChoices, textSize) < 0) textSize = 100;
+        keys ??= Array.Empty<string>();
     }
 
     /// <summary>Puts the settings into effect in the running game.</summary>
