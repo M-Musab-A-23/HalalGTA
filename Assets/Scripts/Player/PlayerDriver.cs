@@ -34,8 +34,8 @@ public class PlayerDriver : MonoBehaviour
 
     void Update()
     {
-        if (GameMenu.IsOpen) return;                       // the menu has the keys and the mouse
-        if (Input.GetKeyDown(KeyCode.Escape)) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+        if (GameMenu.IsOpen || MapHud.FullOpen) return;    // the menu or the map has the keys and the mouse
+        if (Input.GetKeyDown(KeyCode.Escape) && !GameMenu.Current) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
         else if (Input.GetMouseButtonDown(0)) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
         if (Input.GetKeyDown(KeyCode.F)) { if (Vehicle) TryExit(); else TryEnter(); }
         if (Time.time > nextLook) { nextLook = Time.time + 0.15f; Look(); }
@@ -218,7 +218,7 @@ public class PlayerDriver : MonoBehaviour
 
     void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint) return;
+        if (Event.current.type != EventType.Repaint || Hud.Hidden) return;
         style ??= new GUIStyle(GUI.skin.label);
         style.fontSize = Mathf.Max(13, Screen.height / 50);
         float line = style.fontSize * 1.7f;
