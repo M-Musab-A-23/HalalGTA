@@ -98,6 +98,14 @@ public static class SliceTrafficBuilder
         }
         detail &= Living("day and night: the sun with the prayer times, night lighting", "DayNightTest.txt", LivingCityTests.DayNightTests);
         detail &= Living("siren: traffic ahead keeps left and slows", "SirenTest.txt", LivingCityTests.SirenTests);
+        detail &= Living("traffic gives way to the player before turning across them", "GiveWayTest.txt", LivingCityTests.GiveWayTests);
+        bool Vehicle(string what, string file, System.Func<bool> test)
+        {
+            bool pass = test();
+            summary.AppendLine($"{(pass ? "PASS" : "FAIL")}  vehicles: {what}  ({VehicleLookTests.Folder}/{file})");
+            return pass;
+        }
+        detail &= Vehicle("indicators: left, right, hazard and off on every model", "IndicatorTest.txt", VehicleLookTests.IndicatorTests);
         TrafficTestBuilder.Build();
         string loop = File.Exists("Verification/Unity/TrafficLoopTest.txt") ? File.ReadAllText("Verification/Unity/TrafficLoopTest.txt") : "";
         bool loopOk = loop.Length > 0 && !loop.Contains("FAIL");
