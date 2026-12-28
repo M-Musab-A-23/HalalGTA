@@ -118,10 +118,10 @@ public class VehicleLights : MonoBehaviour
     {
         if (car.playerControlled && !GameMenu.IsOpen && !MapHud.FullOpen)
         {
-            if (Input.GetKeyDown(KeyCode.L)) headlights = !headlights;
-            if (Input.GetKeyDown(KeyCode.Q)) indicator = indicator == Indicator.Left ? Indicator.Off : Indicator.Left;
-            if (Input.GetKeyDown(KeyCode.E)) indicator = indicator == Indicator.Right ? Indicator.Off : Indicator.Right;
-            if (Input.GetKeyDown(KeyCode.X)) indicator = indicator == Indicator.Hazard ? Indicator.Off : Indicator.Hazard;
+            if (GameKeys.Down(GameKeys.Act.Headlights)) headlights = !headlights;
+            if (GameKeys.Down(GameKeys.Act.IndicateLeft)) indicator = indicator == Indicator.Left ? Indicator.Off : Indicator.Left;
+            if (GameKeys.Down(GameKeys.Act.IndicateRight)) indicator = indicator == Indicator.Right ? Indicator.Off : Indicator.Right;
+            if (GameKeys.Down(GameKeys.Act.Hazard)) indicator = indicator == Indicator.Hazard ? Indicator.Off : Indicator.Hazard;
         }
         Refresh(Time.time);
     }
