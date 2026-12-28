@@ -57,6 +57,8 @@ public static partial class HalalTests
         var prayers = go.GetComponent<Prayers>();
         halal.Hook();
         Check(Halal.Current == halal && halal.nisab == Giving.DefaultNisab, $"the halal systems are in the scene; nisab Rs {halal.nisab:N0}");
+        Check(Giving.DefaultNisab == 503529, "the default nisab is the official figure for 2026");
+        halal.nisab = nisab;                               // the amounts below are worked out for this one
         halal.giving = new Giving();
         clock.Set(new DateTime(2026, 12, 24), 9 * 60);
         board.Wallet = 200000;
