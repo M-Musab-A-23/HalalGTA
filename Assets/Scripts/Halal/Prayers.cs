@@ -21,9 +21,9 @@ public class Prayers : MonoBehaviour
 
     public List<Masjid> masjids = new();
     public PlayerDriver player;
-    public KeyCode prayKey = KeyCode.P;
+    static string prayKey => GameKeys.Name(GameKeys.Act.Pray);
     [Tooltip("Real seconds the prayer takes on screen.")]
-    public float praySeconds = 6f;
+    public float praySeconds = 10f;
     [Tooltip("Game minutes the clock moves on for a prayer.")]
     public double prayMinutes = 10;
     [Tooltip("How close (m) to a masjid's door counts as praying there.")]
@@ -132,7 +132,7 @@ public class Prayers : MonoBehaviour
     {
         var clock = GameClock.Current;
         if (!clock || !player) return;
-        if (Input.GetKeyDown(prayKey) && Time.timeScale > 0f) TryPray();
+        if (GameKeys.Down(GameKeys.Act.Pray) && Time.timeScale > 0f) TryPray();
         Tick(Time.deltaTime, clock.Day, clock.Hours, DateTime.Now);
     }
 
@@ -144,6 +144,7 @@ public class Prayers : MonoBehaviour
         {
             busyTimer += dt;
             if (busyTimer >= busyUntil) Finish();
+            else if (player && player.TryGetComponent<PlayerCharacter>(out var praying)) praying.Pray(Progress);
             return;
         }
         if (reminders) Remind(day, hours);
@@ -228,9 +229,12 @@ public class Prayers : MonoBehaviour
         busyTimer = 0f;
         busyUntil = Mathf.Max(0.01f, praySeconds);
         var pc = player.GetComponent<PlayerCharacter>();
-        if (pc) { inputWas = pc.acceptInput; pc.acceptInput = false; }
+        if (pc) { inputWas = pc.acceptInput; pc.acceptInput = false; pc.wish = Vector3.zero; pc.Pray(0f); }
         return true;
     }
+
+    /// <summary>How far the prayer under way has come, 0 to 1.</summary>
+    public float Progress => busyUntil > 0f ? Mathf.Clamp01(busyTimer / busyUntil) : 0f;
 
     int prayDay;
     string prayingWhere, prayingName;
@@ -245,7 +249,7 @@ public class Prayers : MonoBehaviour
         var clock = GameClock.Current;
         if (clock) clock.Advance(prayMinutes);
         var pc = player ? player.GetComponent<PlayerCharacter>() : null;
-        if (pc) pc.acceptInput = inputWas;
+        if (pc) { pc.acceptInput = inputWas; pc.StopPraying(); }
         string text = $"{prayingName} prayed{(prayingWhere != null ? $" with the congregation at {prayingWhere}" : "")}";
         Log.Add(text);
         Say(text, 5f);
@@ -263,32 +267,33 @@ public class Prayers : MonoBehaviour
         prayedAtMasjid = atMasjid;
     }
 
-    public void Say(string text, float seconds = 4f) { Message = text; messageUntil = Application.isPlaying ? Time.time + seconds : float.MaxValue; }
+    public void Say(string text, float seconds = 4f)
+    {
+        Message = text;
+        messageUntil = Application.isPlaying ? Time.time + seconds : float.MaxValue;
+        HudText.Messages.Post(text, seconds);
+    }
 
     // ------------------------------------------------------------------ on screen
-    GUIStyle style;
-
-    void OnGUI()
+    /// <summary>The game time and the next prayer (HudText draws it at the top right).</summary>
+    public string ClockLine()
     {
-        if (Event.current.type != EventType.Repaint || Hud.Hidden || !player || !player.enabled) return;
         var clock = GameClock.Current;
-        if (!clock) return;
-        style ??= new GUIStyle(GUI.skin.label);
-        style.fontSize = Mathf.Max(13, Screen.height / 50);
-        float line = style.fontSize * 1.7f;
+        if (!clock) return null;
         var n = Next(clock.Day, clock.Hours);
-        Hud.Label(style, new Rect(0f, 12f + line, Screen.width - 16f, line), $"{clock.Text}   Next: {PrayerTimes.Name(n.p, DateOf(n.day), AtMasjid(out _))} {PrayerTimes.Clock(n.at)}", TextAnchor.UpperRight, new Color(0.8f, 0.95f, 0.85f));
-        if (Busy)
-        {
-            var old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.45f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = old;
-            Hud.Label(style, new Rect(0f, Screen.height * 0.45f, Screen.width, line), $"Praying {prayingName}{(prayingWhere != null ? $" at {prayingWhere}" : "")}", TextAnchor.MiddleCenter, Color.white);
-            return;
-        }
-        if (Message != null) Hud.Label(style, new Rect(0f, Screen.height * 0.58f, Screen.width, line), Message, TextAnchor.MiddleCenter, new Color(0.8f, 0.95f, 0.85f));
-        string offer = Offer();
-        if (offer != null) Hud.Label(style, new Rect(0f, Screen.height * 0.78f + line, Screen.width, line), offer, TextAnchor.MiddleCenter, new Color(0.8f, 0.95f, 0.85f));
+        return $"{clock.Text}   Next: {PrayerTimes.Name(n.p, DateOf(n.day), AtMasjid(out _))} {PrayerTimes.Clock(n.at)}";
+    }
+
+    /// <summary>While praying: the name of the prayer and how far it has come, above the figure.</summary>
+    public void DrawProgress(GUIStyle style, float line)
+    {
+        float w = Mathf.Min(Screen.width * 0.5f, style.fontSize * 30f);
+        var box = new Rect((Screen.width - w) * 0.5f, Screen.height * 0.2f, w, line * 1.9f);
+        Hud.Box(box, new Color(0.02f, 0.05f, 0.04f, 0.6f));
+        Hud.Label(style, new Rect(box.x, box.y + line * 0.1f, w, line), $"Praying {prayingName}{(prayingWhere != null ? $" at {prayingWhere}" : "")}", TextAnchor.MiddleCenter, Color.white);
+        var bar = new Rect(box.x + 16f, box.y + line * 1.35f, w - 32f, Mathf.Max(4f, line * 0.18f));
+        Hud.Box(bar, new Color(1f, 1f, 1f, 0.2f));
+        bar.width *= Progress;
+        Hud.Box(bar, new Color(0.55f, 0.95f, 0.7f, 0.95f));
     }
 }
