@@ -177,6 +177,19 @@ def fit_front_lamp(surf, xc, z, w, h, sx, max_yaw=35.0, max_pitch=35.0, proud=0.
     return a + max(0.0, push) + proud, math.radians(pitch), -sx * math.radians(yaw)
 
 
+def fit_rear_lamp(surf, xc, z, w, h, sx, max_yaw=35.0, max_pitch=35.0, proud=0.004):
+    """The same for a lamp on the tail (facing -Y)."""
+    class Turned:
+        """The body seen with front and back exchanged."""
+        @staticmethod
+        def end_y(x, height):
+            y = surf.end_y(x, height, front=False)
+            return None if y is None else -y
+
+    y, rx, rz = fit_front_lamp(Turned, xc, z, w, h, sx, max_yaw, max_pitch, proud)
+    return (None, 0.0, 0.0) if y is None else (-y, -rx, -rz)
+
+
 def rail_along_side(name, collection, mat, surf, ys, z, side, size=0.016, sink=0.006):
     """Square-section rail (rain gutter, trim) following the body side at height z
     through the given y stations, sunk `sink` metres into the surface so it never floats.
