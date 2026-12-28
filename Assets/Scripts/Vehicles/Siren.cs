@@ -8,7 +8,6 @@ using UnityEngine;
 [RequireComponent(typeof(CarController))]
 public class Siren : MonoBehaviour
 {
-    public KeyCode toggleKey = KeyCode.H;
     public bool muted;
 
     /// <summary>The vehicle whose siren is sounding, if any (TrafficAgent gives way to it).</summary>
@@ -43,7 +42,7 @@ public class Siren : MonoBehaviour
     {
         var mb = MissionBoard.Current;
         bool run = mb && mb.Active != null && mb.Active.spec.kind == MissionBoard.Kind.Ambulance && car.playerControlled;
-        if (run && Input.GetKeyDown(toggleKey) && !GameMenu.IsOpen) muted = !muted;
+        if (run && GameKeys.Down(GameKeys.Act.Siren) && !GameMenu.IsOpen) muted = !muted;
         bool on = run && !muted;
         if (on != On)
         {
