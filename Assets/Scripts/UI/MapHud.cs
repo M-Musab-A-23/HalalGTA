@@ -21,7 +21,6 @@ public class MapHud : MonoBehaviour
     public Vector4 area = new(-3000, -3000, 4000, 4500);
     public PlayerDriver player;
     public SliceNetwork network;
-    public KeyCode mapKey = KeyCode.G;
     [Tooltip("Hidden/Margalla/Radar. Assigned here so the build keeps it: a shader only found by name is stripped.")]
     public Shader radarShader;
 
@@ -124,7 +123,7 @@ public class MapHud : MonoBehaviour
     {
         if (!shown || !Me) return;
         if (Message != null && Time.unscaledTime > messageUntil) Message = null;
-        if (Input.GetKeyDown(mapKey) && !GameMenu.IsOpen) SetFull(!full);
+        if (GameKeys.Down(GameKeys.Act.Map) && !GameMenu.IsOpen) SetFull(!full);
         else if (full && Input.GetKeyDown(KeyCode.Escape)) { SetFull(false); EscUsedFrame = Time.frameCount; }
         if (full) FullInput();
 
@@ -140,6 +139,7 @@ public class MapHud : MonoBehaviour
         {
             Message = "The map is not available";
             messageUntil = Time.unscaledTime + 4f;
+            HudText.Messages.Post(Message);
             Debug.LogError($"MapHud: the full map was not opened (picture {(atlas ? "ok" : "missing")}, map shader {(radarMat ? "ok" : "missing")})");
             return;
         }
@@ -163,10 +163,10 @@ public class MapHud : MonoBehaviour
     void FullInput()
     {
         float pan = viewScale * 600f * Time.unscaledDeltaTime;
-        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) viewCentre.y += pan;
-        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) viewCentre.y -= pan;
-        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) viewCentre.x += pan;
-        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) viewCentre.x -= pan;
+        if (GameKeys.Forwards > 0f) viewCentre.y += pan;
+        if (GameKeys.Forwards < 0f) viewCentre.y -= pan;
+        if (GameKeys.Sideways > 0f) viewCentre.x += pan;
+        if (GameKeys.Sideways < 0f) viewCentre.x -= pan;
         float wheel = Input.mouseScrollDelta.y;
         if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus)) wheel += 1;
         if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) wheel -= 1;
@@ -278,8 +278,7 @@ public class MapHud : MonoBehaviour
     {
         if (!shown || !Me || Event.current.type != EventType.Repaint) return;
         style ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
-        style.fontSize = Mathf.Max(12, Screen.height / 60);
-        if (Message != null) Hud.Label(style, new Rect(0f, Screen.height * 0.70f, Screen.width, style.fontSize * 1.7f), Message, TextAnchor.MiddleCenter, Color.white);
+        style.fontSize = Hud.FontSize(12, 60);
         if (!Available) return;
         GUI.depth = -50;          // over the rest of the HUD (the full map covers it)
         if (full) DrawFull();
@@ -292,10 +291,17 @@ public class MapHud : MonoBehaviour
         return (cam ? cam.transform.eulerAngles.y : Me.eulerAngles.y) * Mathf.Deg2Rad;
     }
 
+    /// <summary>Where the minimap is drawn, with room for the line under it.</summary>
+    public static Rect RadarRect(float width, float height)
+    {
+        float d = Mathf.Round(height * 0.25f), m = Mathf.Round(height * 0.025f);
+        return new Rect(m, height - d - m - Hud.FontSize(12, 60, height, GameSettings.Current.textSize) * 1.6f, d, d);
+    }
+
     void DrawRadar()
     {
-        float d = Mathf.Round(Screen.height * 0.25f), m = Mathf.Round(Screen.height * 0.025f);
-        var rect = new Rect(m, Screen.height - d - m - style.fontSize * 1.6f, d, d);
+        var rect = RadarRect(Screen.width, Screen.height);
+        float d = rect.width;
         var me = Me.position;
         float ang = CamYaw();
         radarMat.SetVector("_Center", new Vector4((me.x - area.x) / area.z, (me.z - area.y) / area.w, 0, 0));
@@ -336,7 +342,7 @@ public class MapHud : MonoBehaviour
         End();
         Hud.Label(style, new Rect(north.x - 20f, north.y - style.fontSize * 0.7f, 40f, style.fontSize * 1.4f), "N", TextAnchor.MiddleCenter, Color.white);
 
-        string line = Goal.HasValue ? $"{GoalName}  {Distance(RouteLength)}" : "G: map";
+        string line = Goal.HasValue ? $"{GoalName}  {Distance(RouteLength)}" : $"{GameKeys.Name(GameKeys.Act.Map)}: map";
         Hud.Label(style, new Rect(rect.x, rect.yMax + 2f, Mathf.Max(rect.width * 3f, 800f), style.fontSize * 1.5f), line, TextAnchor.UpperLeft,
                   Goal.HasValue ? GoalColor : new Color(1f, 1f, 1f, 0.7f));
     }
@@ -404,8 +410,8 @@ public class MapHud : MonoBehaviour
             ("You (white arrow)", Color.white),
             (Goal.HasValue ? $"Goal: {GoalName}, {Distance(RouteLength)} along the roads" : "No goal: click to set a waypoint", Goal.HasValue ? GoalColor : Violet),
             ("Masjid", MasjidGreen), ("Your car", CarBlue),
-            ("Wheel or +/-: zoom    Drag or WASD: move", new Color(1, 1, 1, 0.8f)),
-            ("Left click: waypoint    Right click: clear    G or Esc: close", new Color(1, 1, 1, 0.8f)),
+            ($"Wheel or +/-: zoom    Drag or {GameKeys.MoveNames}: move", new Color(1, 1, 1, 0.8f)),
+            ($"Left click: waypoint    Right click: clear    {GameKeys.Name(GameKeys.Act.Map)} or Esc: close", new Color(1, 1, 1, 0.8f)),
         };
         Hud.Box(new Rect(16f, 16f, style.fontSize * 30f, line * legend.Length + 16f), new Color(0, 0, 0, 0.6f));
         for (int i = 0; i < legend.Length; i++)
