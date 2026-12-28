@@ -15,6 +15,13 @@ public static class PrayerTimes
 
     public static readonly string[] Names = { "Fajr", "Dhuhr", "Asr", "Maghrib", "Isha" };
 
+    /// <summary>The Friday prayer, prayed at a masjid in place of Dhuhr and at its time.</summary>
+    public const string Friday = "Jumu'ah";
+
+    /// <summary>What a prayer is called: Dhuhr is Jumu'ah on a Friday, where there is a congregation to pray it with.</summary>
+    public static string Name(Prayer p, DateTime date, bool atMasjid) =>
+        p == Prayer.Dhuhr && atMasjid && date.DayOfWeek == DayOfWeek.Friday ? Friday : Names[(int)p];
+
     /// <summary>Islamabad: the map's origin, Pakistan Standard Time.</summary>
     public const double Latitude = 33.71952, Longitude = 73.06534, TimeZone = 5.0;
     public const double FajrAngle = 18.0, IshaAngle = 18.0, RiseSetAngle = 0.833;
