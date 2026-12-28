@@ -134,18 +134,44 @@ public class JobBoard : MonoBehaviour
     /// <summary>What the last load found (no save, loaded, unreadable...).</summary>
     public string SaveNote { get; private set; }
 
+    public SaveStore.Status SaveState { get; private set; }
+    /// <summary>The copy an unreadable save was kept as (file name), or null.</summary>
+    public string BadCopy { get; private set; }
+    /// <summary>The save could not be read, and the player has not yet chosen to restore the last good one or start afresh.</summary>
+    public bool SaveLost => SaveState == SaveStore.Status.Unreadable && !freshChosen;
+    bool freshChosen;
+
+    /// <summary>The player starts afresh after an unreadable save. The last good save is set aside, not written over.</summary>
+    public void StartFresh()
+    {
+        if (!SaveLost) return;
+        freshChosen = true;
+        SaveStore.SetBackupAside(SaveStore.Path);
+    }
+
+    /// <summary>Brings back the last good save. False when there is none that loads.</summary>
+    public bool RestoreBackup()
+    {
+        if (!SaveStore.Restore(SaveStore.Path)) return false;
+        LoadSave();
+        return SaveState is SaveStore.Status.Loaded or SaveStore.Status.Repaired;
+    }
+
     /// <summary>Takes wallet, trust, jobs and the next route from the save file.</summary>
     public void LoadSave()
     {
-        var d = SaveStore.Load(SaveStore.Path, out string note);
+        var d = SaveStore.Load(SaveStore.Path, out var status, out string bad, out string note);
         SaveNote = note;
+        SaveState = status;
+        BadCopy = bad != null ? System.IO.Path.GetFileName(bad) : null;
+        freshChosen = false;
         Wallet = d.wallet;
         TrustScore = d.trust;
         JobsDone = d.jobsDone;
         SetLeg(d.nextRoute);
         Last = null;
         Loaded?.Invoke(d);
-        if (Application.isPlaying) Debug.Log($"JobBoard: save {note} ({SaveStore.Path}): {Fare.Rs(Wallet)}, trust {TrustScore}, {JobsDone} jobs");
+        if (Application.isPlaying) Debug.Log($"JobBoard: save {note} ({SaveStore.Path}): {Fare.Rs(Wallet)}, trust {TrustScore}, {Words.Count(JobsDone, "job")}");
     }
 
     /// <summary>Writes the save now (after each job, and on quit). A job under way is not kept: its route is offered again.</summary>
@@ -160,7 +186,8 @@ public class JobBoard : MonoBehaviour
         return false;
     }
 
-    void OnApplicationQuit() => SaveGame();
+    /// <summary>Quitting saves, but not over an unreadable save the player has not decided about.</summary>
+    void OnApplicationQuit() { if (!SaveLost) SaveGame(); }
 
     /// <summary>Other parts of the game add what they keep to the save, and take it back on loading.</summary>
     public static event Action<SaveData> Saving, Loaded;
@@ -390,9 +417,10 @@ public class JobBoard : MonoBehaviour
 
     /// <summary>
     /// The player's vehicle hit something (ImpactWatch). Knock: speed along the contact (m/s);
-    /// closing: how fast the two came together; before: the vehicle's own velocity just before.
+    /// closing: how fast the two came together; before: the vehicle's own velocity just before; contact: where
+    /// they touched (from the collision: asking a building's mesh for its closest point does not work).
     /// </summary>
-    public void Impact(CarController car, Collider other, float knock, float closing, Vector3 before)
+    public void Impact(CarController car, Collider other, float knock, float closing, Vector3 before, Vector3 contact)
     {
         if (!other || ExitSpot.IsGround(other) && knock < Trust.KnockFree) return;
         var walker = other.GetComponentInParent<PedestrianWalker>();
@@ -402,7 +430,7 @@ public class JobBoard : MonoBehaviour
         bool fresh = who == null || !lastHit.TryGetValue(who, out float t) || now - t > 5f;    // one touch, one count
         if (who != null) lastHit[who] = now;
         // only what the player drives into counts: standing still, or being run into from behind, is no fault of theirs
-        Vector3 v = before, to = other.ClosestPoint(car.transform.position) - car.transform.position;
+        Vector3 v = before, to = contact - car.transform.position;
         bool driving = v.magnitude * 3.6f > 2f && Vector3.Dot(v, to) > 0f;
         ImpactLog.Add($"{other.name}: knock {knock:0.0} m/s, closing {closing:0.0} m/s, own {v.magnitude * 3.6f:0} km/h before, towards {Vector3.Dot(v.normalized, to.normalized):0.00}, fault {driving}");
         if (ImpactLog.Count > 30) ImpactLog.RemoveAt(0);
