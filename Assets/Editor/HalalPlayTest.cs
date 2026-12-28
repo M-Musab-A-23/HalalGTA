@@ -212,7 +212,7 @@ public static class HalalPlayTest
                 if (!shotHere) { shotHere = true; Shot("zakat_sadaqah"); break; }
                 if (In < 2.5f) break;
                 long w0 = board.Wallet;
-                menu.Select("Give Rs 100"); menu.Choose();
+                menu.Select("Give Rs 100"); menu.Choose(); menu.Select("Yes, give"); menu.Choose();
                 Check(board.Wallet == w0 - 100 && halal.giving.sadaqahGiven == 100, $"sadaqah Rs 100 from the menu: \"{menu.Note}\"; {board.Status()}");
                 menu.Back(); menu.Back();
                 Check(!GameMenu.IsOpen, "back to the game");
