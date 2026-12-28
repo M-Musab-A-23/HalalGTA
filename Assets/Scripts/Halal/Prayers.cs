@@ -256,7 +256,7 @@ public class Prayers : MonoBehaviour
 
     void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || !player || !player.enabled) return;
+        if (Event.current.type != EventType.Repaint || Hud.Hidden || !player || !player.enabled) return;
         var clock = GameClock.Current;
         if (!clock) return;
         style ??= new GUIStyle(GUI.skin.label);
