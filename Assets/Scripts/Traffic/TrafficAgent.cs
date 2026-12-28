@@ -123,6 +123,7 @@ public class TrafficAgent : MonoBehaviour
         if (Yielding) speed = Mathf.Min(speed, 12f);
         float person = PlayerGap(toTarget);
         speed = Mathf.Min(speed, StopSpeed(person));
+        speed = Mathf.Min(speed, StopSpeed(BesideGap(toTarget)));
         DesiredSpeedKmh = speed;
         if (BackOut(speed, angle, Time.fixedDeltaTime)) return;
 
@@ -245,6 +246,42 @@ public class TrafficAgent : MonoBehaviour
             end.y = 0f;
             next = next.next.Count > 0 ? next.next[0] : null;
             if ((end - at).sqrMagnitude < 0.01f) break;
+        }
+        return float.MaxValue;
+    }
+
+    /// <summary>
+    /// Room in metres before this car's turn would take it across the vehicle the player is driving, when
+    /// that is beside it or coming up from behind (GapSpeed only sees what is straight in front); MaxValue if their
+    /// ways do not meet. Overtaking in the next lane and then turning across the player's nose cost the
+    /// player a collision they could not avoid.
+    /// </summary>
+    float BesideGap(Vector3 toTarget)
+    {
+        var other = PlayerDriver.Driven;
+        if (!other || other == car) return float.MaxValue;
+        Vector3 rel = other.transform.position - transform.position, go = other.Body.linearVelocity;
+        if (Mathf.Abs(rel.y) > 3f || rel.sqrMagnitude > 40f * 40f) return float.MaxValue;
+        rel.y = go.y = 0f;
+        var box = GetComponent<BoxCollider>();
+        float half = box ? box.size.x * 0.5f : 0.8f, nose = box ? box.center.z + box.size.z * 0.5f : 2f;
+        float sideways = Vector3.Dot(rel, transform.right);
+        // straight in front is GapSpeed's business; straight behind follows; standing still is not on its way anywhere
+        if (Mathf.Abs(sideways) < half + 0.6f || go.magnitude < 1f) return float.MaxValue;
+        LaneNode next = Planned();
+        if (!next) return float.MaxValue;
+        Vector3 on = next.transform.position - transform.position; on.y = 0f;
+        // a way that does not turn towards the player's side stays clear of it
+        if (Vector3.Dot(on - toTarget, transform.right) * Mathf.Sign(sideways) < 1f && Vector3.Dot(toTarget, transform.right) * Mathf.Sign(sideways) < 1f) return float.MaxValue;
+        float v = Mathf.Max(2.5f, car.SpeedKmh / 3.6f), first = toTarget.magnitude, second = (on - toTarget).magnitude;
+        for (float s = 0.5f; s < first + second && s < 30f; s += 0.5f)
+        {
+            Vector3 here = s < first ? toTarget * (s / first) : toTarget + (on - toTarget) * ((s - first) / Mathf.Max(0.01f, second));
+            // it may get here at its present speed, or later when it has slowed for the bend
+            float soon = s / v, late = s / Mathf.Min(v, 5f);
+            if (soon > 4f) break;
+            for (float when = Mathf.Max(0f, soon - 0.5f); when <= Mathf.Min(late, 5f) + 0.5f; when += 0.25f)
+                if ((here - rel - go * when).sqrMagnitude < 3.2f * 3.2f) return Mathf.Max(0f, s - nose - 3f);
         }
         return float.MaxValue;
     }
