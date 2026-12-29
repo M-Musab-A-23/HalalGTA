@@ -333,41 +333,31 @@ def side_mirror(name, collection, mats, paint):
     return obj
 
 
-def number_plate(name, collection, mats, w=0.52, h=0.11, text="ICT 2741"):
-    """Islamabad-style white plate with raised black lettering. Faces +Y."""
+def number_plate(name, collection, mats, w=0.52, h=0.11):
+    """White plate without lettering. Faces +Y. The game writes each vehicle's own number on it
+    (VehiclePlate.cs), at the anchor that plate_anchors() exports."""
     bm = bmesh.new()
     add_box(bm, Vector((0, 0, 0)), (w + 0.02, 0.008, h + 0.02), 1)
     add_box(bm, Vector((0, 0.005, 0)), (w, 0.003, h), 0)
     obj = new_object(name, bm, collection, [mats["plate"], mats["trim"]])
     bevel(obj, 0.003, 1)
-    if text:
-        curve = bpy.data.curves.new(name + "_text", "FONT")
-        curve.body = text
-        curve.size = h * 0.72
-        curve.extrude = 0.0008
-        curve.align_x, curve.align_y = "CENTER", "CENTER"
-        tmp = bpy.data.objects.new(name + "_text", curve)
-        collection.objects.link(tmp)
-        deps = bpy.context.evaluated_depsgraph_get()
-        me = bpy.data.meshes.new_from_object(tmp.evaluated_get(deps))
-        bpy.data.objects.remove(tmp, do_unlink=True)
-        bpy.data.curves.remove(curve)
-        xs = [v.co.x for v in me.vertices]
-        scale = min(1.0, (w * 0.86) / max(1e-4, max(xs) - min(xs)))
-        me.transform(Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X")
-                     @ Matrix.Scale(scale, 4))
-        me.transform(Matrix.Translation((0, 0.0075, 0)))
-        letters = bpy.data.objects.new(name + "_letters", me)
-        me.materials.append(mats["trim_gloss"])
-        collection.objects.link(letters)
-        bpy.ops.object.select_all(action="DESELECT")
-        obj.select_set(True)
-        letters.select_set(True)
-        bpy.context.view_layer.objects.active = obj
-        for m in list(obj.modifiers):
-            bpy.ops.object.modifier_apply(modifier=m.name)
-        bpy.ops.object.join()
+    obj["plate"] = [w, h]
     return obj
+
+
+def plate_anchors(parts, root, collection):
+    """An empty at the middle of every plate's face, named after its size in millimetres
+    (PlateAnchor_F_520x110: F front, R rear). Call before the parts are joined."""
+    for o in parts:
+        if "plate" not in o:
+            continue
+        w, h = o["plate"]
+        front = math.cos(o.rotation_euler.z) > 0
+        e = bpy.data.objects.new("PlateAnchor_%s_%dx%d" % ("F" if front else "R", round(w * 1000), round(h * 1000)), None)
+        e.empty_display_size = 0.05
+        e.location = o.location + Vector((0, 0.0075 if front else -0.0075, 0))
+        collection.objects.link(e)
+        e.parent = root
 
 
 def door_handle(name, collection, mats, paint):
@@ -383,9 +373,45 @@ def exhaust_tip(name, collection, mats, r=0.03, length=0.12):
     bm = bmesh.new()
     revolve(bm, [(-length, r - 0.003), (0, r - 0.003), (0.005, r), (-length, r)], 32)
     obj = new_object(name, bm, collection, [mats["exhaust"]])
-    obj.rotation_euler.z = math.pi / 2
+    obj.rotation_euler.z = -math.pi / 2                  # the open end to the rear
     smooth(obj, 30)
     return obj
+
+
+def exhaust(name, collection, mats, at, r, bottom, length=0.12, run=0.45):
+    """A tail pipe that belongs to the car: the tip at `at` (its open end, facing -Y), a pipe forward from
+    it (with a collar over the joint) that bends up into the underbody, and a hanger. bottom(x, y): height of the underbody there.
+    Returns the parts."""
+    x, y, z = at
+    tip = exhaust_tip(name, collection, mats, r, length)
+    tip.location = (x, y, z)
+    out = [tip]
+    y1 = y + length + run
+    up = bottom(x, y1)
+    up = (up if up is not None else z + 0.1) + 0.04
+
+    def tube(tag, a, b, rad, mat):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=rad, depth=d.length, location=(a + b) / 2,
+                                            rotation=d.to_track_quat("Z", "Y").to_euler())
+        o = bpy.context.object
+        o.name = name + tag
+        o.data.materials.append(mat)
+        for c in list(o.users_collection):
+            c.objects.unlink(o)
+        collection.objects.link(o)
+        smooth(o, 30)
+        out.append(o)
+
+    tube("Pipe", (x, y + length * 0.5, z), (x, y1, z), r * 0.8, mats["exhaust"])
+    tube("Collar", (x, y + length - 0.012, z), (x, y + length + 0.012, z), r * 1.15, mats["exhaust"])
+    tube("Bend", (x, y1 - r * 0.5, z), (x, y1 + 0.14, max(up, z + 0.02)), r * 0.8, mats["exhaust"])
+    yh = y + length + 0.06
+    top = bottom(x, yh)
+    if top is not None and top > z:
+        tube("Hanger", (x, yh, z), (x, yh, top + 0.02), 0.007, mats["trim"])
+    return out
 
 
 def wiper(name, collection, mats, length=0.5):
