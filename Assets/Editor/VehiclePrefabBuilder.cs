@@ -42,6 +42,7 @@ public static class VehiclePrefabBuilder
             RemapTransparentMaterials(fbx);
             SideLamps();
             Build(name, fbx);
+            SimpleShadow(name);
         }
         AssetDatabase.SaveAssets();
         WriteReport("VehicleBuild.txt");
@@ -277,6 +278,33 @@ public static class VehiclePrefabBuilder
         Object.DestroyImmediate(root);
     }
 
+    /// <summary>
+    /// A car near the camera is tens of thousands of triangles in some twenty pieces, and the shadow maps would
+    /// draw all of it again up to four times. Its shadow comes from the simple one-mesh copy instead.
+    /// </summary>
+    static void SimpleShadow(string name)
+    {
+        var mesh = StreetLifeBuilder.MeshOf(name);
+        if (!mesh) return;                                         // (bike, rickshaw and bus: the rider may be shown or not)
+        string path = $"{PrefabRoot}/{name}.prefab";
+        var root = PrefabUtility.LoadPrefabContents(path);
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var go = new GameObject("Shadow");
+        go.transform.SetParent(root.transform, false);
+        float ground = root.GetComponentsInChildren<WheelCollider>(true).Min(w => root.transform.InverseTransformPoint(w.transform.position).y - w.suspensionDistance * 0.5f - w.radius);
+        go.transform.localPosition = Vector3.up * ground;
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var s = go.AddComponent<MeshRenderer>();
+        s.sharedMaterial = StreetLifeBuilder.ParkedMaterial();
+        s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+        var group = root.GetComponentInChildren<LODGroup>(true);
+        var lods = group.GetLODs();
+        for (int i = 0; i < lods.Length; i++) lods[i].renderers = lods[i].renderers.Append(s).ToArray();
+        group.SetLODs(lods);
+        PrefabUtility.SaveAsPrefabAsset(root, path);
+        PrefabUtility.UnloadPrefabContents(root);
+    }
+
     static void EnsureLodGroup(GameObject visual, string name)
     {
         var lods = new List<Renderer>[3];
@@ -287,8 +315,8 @@ public static class VehiclePrefabBuilder
         if (!group) group = visual.AddComponent<LODGroup>();
         group.SetLODs(new[]
         {
-            // full detail until the car is small on screen (Phase 9: was 0.35 / 0.12 / 0.02)
-            new LOD(0.15f, lods[0].ToArray()), new LOD(0.05f, lods[1].ToArray()), new LOD(0.008f, lods[2].ToArray()),
+            // full detail until the car is small on screen (it was 0.15 / 0.05 before the streets near the player got busier)
+            new LOD(0.2f, lods[0].ToArray()), new LOD(0.07f, lods[1].ToArray()), new LOD(0.008f, lods[2].ToArray()),
         });
         group.RecalculateBounds();
     }
