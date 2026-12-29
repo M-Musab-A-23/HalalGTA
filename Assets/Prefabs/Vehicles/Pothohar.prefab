@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3785578493351872071}
   - component: {fileID: 5540027082687481682}
   - component: {fileID: 8775327405264958024}
+  - component: {fileID: 973826157830974855}
   m_Layer: 0
   m_Name: Pothohar
   m_TagString: Untagged
@@ -83,8 +84,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.9406147, y: 1.4018507, z: 5.430352}
-  m_Center: {x: -0.000014109541, y: 1.1090753, z: -0.09085001}
+  m_Size: {x: 1.9406147, y: 1.4018507, z: 5.428606}
+  m_Center: {x: -0.000014109541, y: 1.1090753, z: -0.09175004}
 --- !u!114 &5540027082687481682
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120,7 +121,7 @@ MonoBehaviour:
   brakeTorque: 6528
   maxSteerAngle: 33
   topSpeedKmh: 170
-  centerOfMass: {x: 0, y: 0.3681499, z: 0.009149991}
+  centerOfMass: {x: 0, y: 0.3681499, z: 0.008249961}
   antiRoll: 18360
   playerControlled: 0
   twoWheeler: 0
@@ -145,7 +146,24 @@ MonoBehaviour:
   headlights: 0
   indicator: 0
   blinkHz: 1.4
-  headlightRange: 45
+  headlightRange: 55
+  beamIntensity: 4.2
+  beamAngle: 58
+  beamDown: 9
+--- !u!114 &973826157830974855
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2937232601431428849}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 871a48859655729469a179506e23a094, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VehiclePlate
+  letters: {fileID: 2100000, guid: c853adbd9ebd7104d8e86c9805a0ce8a, type: 2}
+  distance: 45
 --- !u!1 &3611660146753406924
 GameObject:
   m_ObjectHideFlags: 0
@@ -519,11 +537,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 236e2e9aca9e5ce409cb841f2f99de0f, type: 3}
       propertyPath: m_Size
-      value: 0.055983037
+      value: 0.055965036
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 236e2e9aca9e5ce409cb841f2f99de0f, type: 3}
       propertyPath: m_LocalReferencePoint.y
-      value: -0.0008085035
+      value: -0.0008175038
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 236e2e9aca9e5ce409cb841f2f99de0f, type: 3}
       propertyPath: m_LocalReferencePoint.z
