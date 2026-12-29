@@ -129,6 +129,11 @@ class Surface:
         hit = self.tree.ray_cast(Vector((x, y, 4)), Vector((0, 0, -1)))
         return hit[0].z if hit[0] else None
 
+    def bottom_z(self, x, y):
+        """Height of the underbody, seen from below."""
+        hit = self.tree.ray_cast(Vector((x, y, -1)), Vector((0, 0, 1)))
+        return hit[0].z if hit[0] else None
+
     def end_y(self, x, z, front=True):
         s = 1 if front else -1
         hit = self.tree.ray_cast(Vector((x, s * 12, z)), Vector((0, -s, 0)))
