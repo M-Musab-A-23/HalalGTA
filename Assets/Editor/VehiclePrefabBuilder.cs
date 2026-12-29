@@ -60,6 +60,8 @@ public static class VehiclePrefabBuilder
         n == "Gloss black trim" ? (0f, 0.85f) :
         n.StartsWith("Interior fabric") ? (0f, 0.08f) :
         n.StartsWith("Interior plastic") ? (0f, 0.35f) :
+        n == "Bench fabric" ? (0f, 0.08f) :
+        n == "Interior lining" ? (0f, 0.2f) :
         n == "Number plate" ? (0f, 0.55f) :
         n == "Door seal" || n == "Underbody" ? (0f, 0.15f) :
         n.StartsWith("LED") ? (0f, 0.8f) :
@@ -132,6 +134,24 @@ public static class VehiclePrefabBuilder
             EditorUtility.SetDirty(m);
         }
         AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>The one material of all number plates' lettering (the sheet is made by Tools/signs/plate_font.py).</summary>
+    public static Material PlateLetters()
+    {
+        const string sheet = "Assets/Art/Signs/PlateFont.png", path = MaterialRoot + "/Plate letters.mat";
+        var imp = (TextureImporter)AssetImporter.GetAtPath(sheet);
+        if (imp && (!imp.alphaIsTransparency || imp.textureCompression != TextureImporterCompression.CompressedHQ))
+        {
+            imp.alphaIsTransparency = true; imp.mipmapEnabled = true; imp.wrapMode = TextureWrapMode.Clamp; imp.anisoLevel = 4;
+            imp.npotScale = TextureImporterNPOTScale.None; imp.textureCompression = TextureImporterCompression.CompressedHQ;
+            imp.SaveAndReimport();
+        }
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!m) { m = new Material(Shader.Find("Margalla/Plate text")); AssetDatabase.CreateAsset(m, path); }
+        m.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(sheet);
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     static void Build(string name, string fbx)
@@ -248,6 +268,7 @@ public static class VehiclePrefabBuilder
         if (name == "Pothohar") { car.motorTorque = rb.mass * 1.3f; car.topSpeedKmh = 170f; }
 
         root.AddComponent<VehicleLights>();
+        root.AddComponent<VehiclePlate>().letters = PlateLetters();
 
         string path = $"{PrefabRoot}/{name}.prefab";
         report.AppendLine($"{name}: prefab {path}, flipped={flipped}, length={length:0.00} m, width={body.size.x:0.00} m, " +
