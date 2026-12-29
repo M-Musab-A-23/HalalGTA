@@ -7,7 +7,7 @@ public static class Hud
     public static bool Hidden => GameMenu.IsOpen || MapHud.FullOpen;
 
     /// <summary>The dark backing behind the game's own lines, so they read over a bright sky or road.</summary>
-    public static readonly Color Backing = new(0.02f, 0.03f, 0.04f, 0.42f);
+    public static readonly Color Backing = new(0.02f, 0.03f, 0.04f, 0.58f);
 
     /// <summary>A font size for this screen: its height over the given number, not below the least, times the text size from the settings.</summary>
     public static int FontSize(int least, int perHeight) => FontSize(least, perHeight, Screen.height, GameSettings.Current.textSize);
@@ -66,6 +66,9 @@ public static class Hud
             float k = Mathf.Min((Screen.width * 0.5f - m) / Mathf.Max(1f, Mathf.Abs(d.x)), (Screen.height * 0.5f - m - line) / Mathf.Max(1f, Mathf.Abs(d.y)));
             x = c.x + d.x * k; y = Mathf.Min(c.y + d.y * k, bottom);
         }
+        // not over the minimap either: beside it
+        var map = MapHud.RadarRect(Screen.width, Screen.height);
+        if (x < map.xMax + 45f && y > map.yMin - line * 1.6f) x = map.xMax + 45f;
         Box(new Rect(x - 7f, y - 7f, 14f, 14f), new Color(0f, 0f, 0f, 0.6f));
         Box(new Rect(x - 5f, y - 5f, 10f, 10f), col);
         Label(style, new Rect(x - 100f, y + 8f, 200f, line), caption, TextAnchor.UpperCenter, col);
