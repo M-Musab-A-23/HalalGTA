@@ -78,12 +78,12 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.47825012
   m_SuspensionSpring:
-    spring: 284217.5
-    damper: 21389.578
+    spring: 283836
+    damper: 21360.865
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
-  m_Mass: 62.083332
+  m_Mass: 62
   m_WheelDampingRate: 0.25
   m_ForwardFriction:
     m_ExtremumSlip: 0.4
@@ -149,12 +149,12 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.47825012
   m_SuspensionSpring:
-    spring: 284217.5
-    damper: 21389.578
+    spring: 283836
+    damper: 21360.865
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
-  m_Mass: 62.083332
+  m_Mass: 62
   m_WheelDampingRate: 0.25
   m_ForwardFriction:
     m_ExtremumSlip: 0.4
@@ -220,12 +220,12 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.47825012
   m_SuspensionSpring:
-    spring: 284217.5
-    damper: 21389.578
+    spring: 283836
+    damper: 21360.865
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
-  m_Mass: 62.083332
+  m_Mass: 62
   m_WheelDampingRate: 0.25
   m_ForwardFriction:
     m_ExtremumSlip: 0.4
@@ -291,12 +291,12 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.47825012
   m_SuspensionSpring:
-    spring: 284217.5
-    damper: 21389.578
+    spring: 283836
+    damper: 21360.865
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
-  m_Mass: 62.083332
+  m_Mass: 62
   m_WheelDampingRate: 0.25
   m_ForwardFriction:
     m_ExtremumSlip: 0.4
@@ -332,6 +332,7 @@ GameObject:
   - component: {fileID: 4097042404469936285}
   - component: {fileID: 7420158882783293571}
   - component: {fileID: 6128468398898967501}
+  - component: {fileID: 3511519681425332580}
   m_Layer: 0
   m_Name: MargallaMetro
   m_TagString: Untagged
@@ -364,7 +365,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7715728776579769732}
   serializedVersion: 5
-  m_Mass: 7450
+  m_Mass: 7440
   m_LinearDamping: 0.02
   m_AngularDamping: 0.6
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -402,8 +403,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.5, y: 2.7727516, z: 10.382203}
-  m_Center: {x: 0, y: 1.8846256, z: 0.008349892}
+  m_Size: {x: 2.5, y: 2.7727516, z: 10.380457}
+  m_Center: {x: 0, y: 1.8846256, z: 0.009249736}
 --- !u!114 &7420158882783293571
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -435,12 +436,12 @@ MonoBehaviour:
     drive: 1
     leftRest: {x: 0, y: 0, z: 0, w: 1}
     rightRest: {x: 0, y: 0, z: 0, w: 1}
-  motorTorque: 5587.5
-  brakeTorque: 23840
+  motorTorque: 5580
+  brakeTorque: 23808
   maxSteerAngle: 42
   topSpeedKmh: 80
-  centerOfMass: {x: 0, y: 0.45824978, z: 0.10834989}
-  antiRoll: 67050
+  centerOfMass: {x: 0, y: 0.45824978, z: 0.10924974}
+  antiRoll: 66960
   playerControlled: 0
   twoWheeler: 0
   leanPivot: {fileID: 0}
@@ -464,7 +465,24 @@ MonoBehaviour:
   headlights: 0
   indicator: 0
   blinkHz: 1.4
-  headlightRange: 45
+  headlightRange: 55
+  beamIntensity: 4.2
+  beamAngle: 58
+  beamDown: 9
+--- !u!114 &3511519681425332580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7715728776579769732}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 871a48859655729469a179506e23a094, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VehiclePlate
+  letters: {fileID: 2100000, guid: c853adbd9ebd7104d8e86c9805a0ce8a, type: 2}
+  distance: 45
 --- !u!1001 &5472993224665366020
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -519,11 +537,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 9ce942c36a34c7a41aeae6c00d306807, type: 3}
       propertyPath: m_Size
-      value: 0.10718402
+      value: 0.107184015
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 9ce942c36a34c7a41aeae6c00d306807, type: 3}
       propertyPath: m_LocalReferencePoint.y
-      value: 0.00020801462
+      value: 0.00020801276
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 9ce942c36a34c7a41aeae6c00d306807, type: 3}
       propertyPath: m_LocalReferencePoint.z
