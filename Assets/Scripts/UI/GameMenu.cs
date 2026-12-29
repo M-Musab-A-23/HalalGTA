@@ -151,11 +151,11 @@ public class GameMenu : MonoBehaviour
         for (int k = 0; k < items.Count; k++)
         {
             i = (i + dir + items.Count) % items.Count;
-            if (items[i].enabled && !items[i].heading) { Selected = i; follow = true; return; }
+            if (items[i].enabled && !items[i].heading) { Selected = i; follow = true; CitySound.Tick(false); return; }
         }
     }
 
-    void Change(List<Item> items, int dir) { if (Selected < items.Count && items[Selected].Can(dir)) items[Selected].change(dir); }
+    void Change(List<Item> items, int dir) { if (Selected < items.Count && items[Selected].Can(dir)) { items[Selected].change(dir); CitySound.Tick(false); } }
 
     /// <summary>Enter on the selected line (public for tests).</summary>
     public void Choose(List<Item> items = null)
@@ -164,6 +164,7 @@ public class GameMenu : MonoBehaviour
         if (Selected >= items.Count) return;
         var it = items[Selected];
         if (!it.enabled || it.heading) return;
+        CitySound.Tick(true);
         if (it.enter != null) it.enter(); else if (it.Can(1)) it.change(1);
     }
 
@@ -379,6 +380,10 @@ public class GameMenu : MonoBehaviour
             Setting(text, d => set(all[Mathf.Clamp(Array.IndexOf(all, now) + d, 0, all.Length - 1)]), d => Array.IndexOf(all, now) + d >= 0 && Array.IndexOf(all, now) + d < all.Length);
         Setting($"Graphics quality: {(ql >= 0 && ql < q.Length ? q[ql] : "default")}", d => s.quality = Mathf.Clamp(ql + d, 0, q.Length - 1), d => ql + d >= 0 && ql + d < q.Length);
         Setting($"Full screen: {(s.fullScreen ? "on" : "off")}", d => s.fullScreen = !s.fullScreen);
+        void Volume(string text, int now, Action<int> set) => Setting($"{text}: {(now == 0 ? "off" : $"{now} %")}", d => set(Mathf.Clamp(now + d * 10, 0, 100)), d => d < 0 ? now > 0 : now < 100);
+        Volume("Volume", s.masterVolume, v => s.masterVolume = v);
+        Volume("Effects volume", s.effectsVolume, v => s.effectsVolume = v);
+        Volume("Surroundings volume", s.ambienceVolume, v => s.ambienceVolume = v);
         Choice($"Text size: {s.textSize} %", GameSettings.TextChoices, s.textSize, v => s.textSize = v);
         Setting($"Mouse speed: {s.mouseSpeed:0.0}", d => s.mouseSpeed = Mathf.Round((s.mouseSpeed + d * 0.2f) * 10f) / 10f, d => d < 0 ? s.mouseSpeed > GameSettings.MinMouse + 0.01f : s.mouseSpeed < GameSettings.MaxMouse - 0.01f);
         Setting($"Invert mouse up and down: {(s.invertMouseY ? "on" : "off")}", d => s.invertMouseY = !s.invertMouseY);
@@ -515,7 +520,7 @@ public class GameMenu : MonoBehaviour
             {
                 Selected = i;
                 int dir = Event.current.button == 1 || value != null && less.Contains(mouse) ? -1 : 1;
-                if (it.change != null) { if (it.Can(dir)) it.change(dir); }
+                if (it.change != null) { if (it.Can(dir)) { it.change(dir); CitySound.Tick(false); } }
                 else Choose(items);
                 Event.current.Use();
                 return;
