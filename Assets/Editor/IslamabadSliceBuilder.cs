@@ -378,6 +378,8 @@ public static class IslamabadSliceBuilder
             Check(roadUnder == 0, $"landmark {lm.prefab}: no road above its platform ({roadUnder})");
         }
 
+        ok &= MasjidBuilder.Ensure(log);
+
         // Vehicles on Jinnah Avenue (Blue Area), in the direction of the one-way carriageway.
         var (spawn, heading, roadName) = FindSpawn(log);
         var prefabs = AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Vehicles" })
