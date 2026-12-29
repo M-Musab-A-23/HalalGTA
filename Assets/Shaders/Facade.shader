@@ -15,6 +15,7 @@ Shader "Margalla/Facade"
         _Color ("Colour (unused; kept for the map builder)", Color) = (1, 1, 1, 1)
         _Roof ("Roof surface", Float) = 0
         _Brightness ("Brightness", Range(0.5, 1.5)) = 1
+        _Signs ("Shop names (4 x 16, white on black)", 2D) = "black" {}
     }
     SubShader
     {
@@ -26,6 +27,7 @@ Shader "Margalla/Facade"
         #pragma target 3.5
 
         float _Roof, _Night, _Brightness;
+        sampler2D _Signs;
 
         struct Input
         {
@@ -126,7 +128,7 @@ Shader "Margalla/Facade"
             // before hashing, or each pixel hashes a slightly different number (speckle)
             float H = floor(IN.info.x * 20.0 + 0.5) / 20.0, seed = floor(IN.info.y * 4096.0 + 0.5) / 4096.0;
             float kind = floor(IN.info.z + 0.5), wl = floor(IN.info.w * 20.0 + 0.5) / 20.0;
-            float2 wp = float2(u, h);
+            float2 wp = float2(u, h), dwdx = ddx(wp), dwdy = ddy(wp);
 
             // ---- wall colour: plaster with mottling, or exposed brick
             float3 wall = Palette(seed);
@@ -196,10 +198,20 @@ Shader "Margalla/Facade"
                 if (shop && !inWin && fy > 0.74 && fy < 0.93 && bx > 0.02 && bx < 0.98)
                 {
                     float3 sc = Sign(cid);
-                    // lettering: blocks of lighter strokes on the board
-                    float letters = step(0.55, Noise(float2(u * 3.0, h * 9.0) + cid * 20)) * step(0.79, fy) * step(fy, 0.89)
-                                  * step(0.12, bx) * step(bx, 0.88);
-                    albedo = lerp(sc, sc.r + sc.g + sc.b > 2.0 ? float3(0.1, 0.1, 0.1) : float3(0.95, 0.95, 0.92), letters);
+                    // the shop's name: one of 64 (Tools/signs/shop_signs.py), 4 : 1, in the middle of the board, never
+                    // stretched. The step from pixel to pixel is taken from the wall itself, so that the picture's
+                    // smaller copies are chosen smoothly across the edges of the boards.
+                    float tall = min(0.56, bay * 0.94 / 4.0), wide = tall * 4.0;
+                    float2 at = float2((bx - 0.5) * bay / wide + 0.5, (fy - 0.835) * floorH / tall + 0.5);
+                    float letters = 0;
+                    if (all(at > 0.0) && all(at < 1.0))
+                    {
+                        float which = floor(cid2 * 63.999);
+                        float2 cell = float2(fmod(which, 4.0), 15.0 - floor(which / 4.0));
+                        letters = tex2Dgrad(_Signs, (cell + at) / float2(4.0, 16.0), dwdx / float2(wide * 4.0, tall * 16.0), dwdy / float2(wide * 4.0, tall * 16.0)).r;
+                        letters = smoothstep(0.25, 0.75, letters);
+                    }
+                    albedo = lerp(sc, sc.r + sc.g + sc.b > 1.5 ? float3(0.1, 0.1, 0.1) : float3(0.95, 0.95, 0.92), letters);
                     smooth = 0.4;
                     emitCol = albedo; emit = 0.6;
                 }
