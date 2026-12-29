@@ -109,6 +109,10 @@ public static class SliceTrafficBuilder
             return pass;
         }
         detail &= Vehicle("indicators: left, right, hazard and off on every model", "IndicatorTest.txt", VehicleLookTests.IndicatorTests);
+        detail &= Vehicle("number plates: one of its own for every vehicle", "PlateTest.txt", VehicleLookTests.PlateTests);
+        detail &= Vehicle("the ambulance: markings, roof lights, stretcher", "AmbulanceLookTest.txt", VehicleLookTests.AmbulanceTests);
+        detail &= Vehicle("headlights light the road at night", "HeadlightTest.txt", VehicleLookTests.HeadlightTests);
+        detail &= Vehicle("cameras never look through the poles of traffic lights", "PoleTest.txt", VehicleLookTests.PoleTests);
         TrafficTestBuilder.Build();
         string loop = File.Exists("Verification/Unity/TrafficLoopTest.txt") ? File.ReadAllText("Verification/Unity/TrafficLoopTest.txt") : "";
         bool loopOk = loop.Length > 0 && !loop.Contains("FAIL");
