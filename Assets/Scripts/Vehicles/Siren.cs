@@ -51,6 +51,7 @@ public class Siren : MonoBehaviour
         }
         if (on) Sounding = transform;
         else if (Sounding == transform) Sounding = null;
+        source.volume = 0.35f * CitySound.Effects;
         // the clock stands still in the menus: so does the siren
         source.pitch = Time.timeScale > 0f ? 1f : 0f;
     }
