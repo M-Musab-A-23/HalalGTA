@@ -40,8 +40,7 @@ R = [
      'rbox("GrilleChrome", (0, gy + 0.008, 0.71), (0.58, 0.01, 0.012), mats["chrome"], 0.005, 2)'),
     ('rbox("Badge", (0, gy + 0.014, 0.72), (0.11, 0.008, 0.06), mats["chrome"], 0.02)',
      'rbox("Badge", (0, gy + 0.014, 0.68), (0.10, 0.008, 0.05), mats["chrome"], 0.02)'),
-    ('text="ICT 7016")\npf.location = (0, 2.385, 0.56)', 'text="ICT 1188")\npf.location = (0, 2.40, 0.54)'),
-    ('pr = P.number_plate("PlateRear", col, mats, text="ICT 7016")', 'pr = P.number_plate("PlateRear", col, mats, text="ICT 1188")'),
+    ('pf.location = (0, 2.385, 0.56)', 'pf.location = (0, 2.40, 0.54)'),
 ]
 
 out = src
