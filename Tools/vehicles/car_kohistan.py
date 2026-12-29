@@ -210,9 +210,9 @@ for sx in (-1, 1):
 rbox("TailgateChrome", (0, (surf.end_y(0, 1.02, front=False) or -2.2) - 0.006, 1.02), (0.7, 0.012, 0.03), mats["chrome"], 0.008)
 fy, ry = 2.31, -2.30
 
-pf = P.number_plate("PlateFront", col, mats, text="ICT 3344")
+pf = P.number_plate("PlateFront", col, mats)
 pf.location = (0, 2.33, 0.62)
-pr = P.number_plate("PlateRear", col, mats, text="ICT 3344")
+pr = P.number_plate("PlateRear", col, mats)
 pr.location = (0, (surf.end_y(0, 0.9, front=False) or -2.2) - 0.008, 0.9)
 pr.rotation_euler.z = math.pi
 parts += [pf, pr]
@@ -244,9 +244,7 @@ for x in (-0.45, 0.08):
     wp.location = (x, 1.12, 1.03)
     wp.rotation_euler = (math.radians(-28), 0, 0)
     parts.append(wp)
-ex = P.exhaust_tip("Exhaust", col, mats, 0.035, 0.12)
-ex.location = (-0.55, -2.3, 0.44)
-parts.append(ex)
+parts += P.exhaust("Exhaust", col, mats, (-0.55, -2.35, 0.44), 0.035, surf.bottom_z, length=0.12)
 parts += B.bonnet_lines(col, mats["rubber_seal"], surf, 1.16, 2.14, 0.8)
 
 # ------------------------------------------------------------- interior (right-hand drive)
@@ -278,6 +276,7 @@ rbox("Floor", (0, -0.3, 0.46), (1.68, 3.2, 0.02), mats["interior"], 0.0, 1)
 # ------------------------------------------------------------- assemble, LODs, export, preview
 for o in parts:
     o.parent = None
+P.plate_anchors(parts, root, col)
 lods = B.make_lods(parts, root, col)
 for w in wheels:
     w.parent = root
