@@ -17,7 +17,15 @@ using UnityEngine;
 /// </summary>
 public class Prayers : MonoBehaviour
 {
-    [Serializable] public class Masjid { public string name; public Vector2 near; }
+    [Serializable]
+    public class Masjid
+    {
+        public string name;
+        public Vector2 near;
+        [Tooltip("Middle of the masjid's own ground and how far it reaches (0: only the door counts).")]
+        public Vector2 plot;
+        public float plotRadius;
+    }
 
     public List<Masjid> masjids = new();
     public PlayerDriver player;
@@ -33,7 +41,7 @@ public class Prayers : MonoBehaviour
     public static Prayers Current => current ? current : current = FindFirstObjectByType<Prayers>();
 
     /// <summary>A masjid as it lies on this map: the open ground at its door, beside the footway.</summary>
-    public class Place { public string name; public Vector3 point; }
+    public class Place { public string name; public Vector3 point; public Vector2 plot; public float plotRadius; }
     public List<Place> Places { get; private set; } = new();
 
     // settings
@@ -77,7 +85,14 @@ public class Prayers : MonoBehaviour
         {
             var stop = JobBoard.SnapPlace(new JobBoard.Place { name = m.name, near = m.near }, footways, null, 0f, log);
             if (stop == null) { log?.AppendLine($"INFO  {m.name}: no open footway point near {m.near}"); continue; }
-            Places.Add(new Place { name = m.name, point = stop.point });
+            // no footway leads to some masjids: there the point is the open ground before the gate
+            if (m.plotRadius > 0f && (new Vector2(stop.point.x, stop.point.z) - m.near).magnitude > masjidReach)
+            {
+                var gate = new Vector3(m.near.x, SliceBenchmark.GroundY(m.near.x, m.near.y), m.near.y);
+                if (!float.IsNaN(gate.y) && JobBoard.OpenGround(gate, out _)) stop.point = gate;
+                else log?.AppendLine($"INFO  {m.name}: the ground before the gate cannot be used");
+            }
+            Places.Add(new Place { name = m.name, point = stop.point, plot = m.plot, plotRadius = m.plotRadius });
         }
         return Places.Count;
     }
@@ -120,8 +135,9 @@ public class Prayers : MonoBehaviour
     /// <summary>The player is at a masjid's door (praying there is with the congregation).</summary>
     public bool AtMasjid(out Place place)
     {
-        place = player ? Nearest(player.transform.position, out _) : null;
-        if (place != null && SliceGeo.Flat(place.point - player.transform.position).magnitude > masjidReach) place = null;
+        float away = 0f;
+        place = player ? Nearest(player.transform.position, out away) : null;
+        if (place != null && away > masjidReach) place = null;
         return place != null;
     }
 
@@ -187,6 +203,7 @@ public class Prayers : MonoBehaviour
         foreach (var m in Places)
         {
             float d = SliceGeo.Flat(m.point - at).magnitude;
+            if (m.plotRadius > 0f) d = Mathf.Min(d, Mathf.Max(0f, (new Vector2(at.x, at.z) - m.plot).magnitude - m.plotRadius));   // in its courtyard is at the masjid
             if (d < metres) { metres = d; best = m; }
         }
         return best;
