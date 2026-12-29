@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Bench fabric
+    second: {fileID: 2100000, guid: 15d19c409c4926a4ebd50b4f50080f59, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Black plastic trim
     second: {fileID: 2100000, guid: fbf117f692a1ee14e8ea5022e6ce6ffb, type: 2}
   - first:
@@ -49,6 +54,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Interior fabric
     second: {fileID: 2100000, guid: 7c7313ffc23d381418f5973e413e7c6a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Interior lining
+    second: {fileID: 2100000, guid: 9f5a08b7e871ef544aafbb72f8638072, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
