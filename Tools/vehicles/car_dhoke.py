@@ -188,9 +188,9 @@ ty = (surf.end_y(0, 0.95, front=False) or -1.63)
 rbox("HatchHandle", (0, ty - 0.01, 0.9), (0.22, 0.02, 0.04), mats["chrome"], 0.008)
 fy, ry = 1.72, -1.72
 
-pf = P.number_plate("PlateFront", col, mats, text="RIM 2207")
+pf = P.number_plate("PlateFront", col, mats)
 pf.location = (0, 1.73, 0.4)
-pr = P.number_plate("PlateRear", col, mats, text="RIM 2207")
+pr = P.number_plate("PlateRear", col, mats)
 pr.location = (0, (surf.end_y(0, 0.68, front=False) or -1.64) - 0.008, 0.68)
 pr.rotation_euler.z = math.pi
 parts += [pf, pr]
@@ -222,9 +222,7 @@ for x in (-0.36, 0.12):
     wp.location = (x, (surf_cab.end_y(x, 1.06) or 1.6) + 0.01, 1.06)
     wp.rotation_euler = (math.radians(-80), 0, 0)
     parts.append(wp)
-ex = P.exhaust_tip("Exhaust", col, mats, 0.035, 0.12)
-ex.location = (-0.45, -1.62, 0.3)
-parts.append(ex)
+parts += P.exhaust("Exhaust", col, mats, (-0.45, -1.67, 0.3), 0.035, surf.bottom_z, length=0.12)
 
 # ------------------------------------------------------------- interior (right-hand drive, seats over the front axle)
 for sx in (-1, 1):
@@ -232,9 +230,12 @@ for sx in (-1, 1):
     seat_back = rbox("SeatBack", (sx * 0.33, 0.78, 1.26), (0.42, 0.09, 0.54), mats["interior"], 0.04)
     seat_back.rotation_euler.x = math.radians(-10)
     rbox("Headrest", (sx * 0.33, 0.74, 1.6), (0.22, 0.07, 0.12), mats["interior"], 0.03)
+# The benches have a material of their own: the ambulance has a stretcher in their place (HalalBuilder hides them).
+bench = vkit_materials.simple("Bench fabric", (0.10, 0.11, 0.14), 0.0, 0.9)
 for k, y in enumerate((0.05, -0.85)):
-    rbox("RearBench", (0, y, 0.78), (1.2, 0.42, 0.1), mats["interior"], 0.04)
-    rb = rbox("RearBenchBack", (0, y - 0.24, 1.05), (1.2, 0.09, 0.5), mats["interior"], 0.04)
+    rbox("RearBench", (0, y, 0.78), (1.2, 0.42, 0.1), bench, 0.04)
+    rbox("RearBenchBase", (0, y, 0.67), (1.1, 0.34, 0.13), bench, 0.01, 1)
+    rb = rbox("RearBenchBack", (0, y - 0.24, 1.05), (1.2, 0.09, 0.5), bench, 0.04)
     rb.rotation_euler.x = math.radians(-10)
 rbox("Dashboard", (0, 1.36, 1.1), (1.24, 0.18, 0.14), mats["interior_plastic"], 0.04)
 rbox("InstrumentHood", (0.33, 1.3, 1.2), (0.28, 0.1, 0.06), mats["interior_plastic"], 0.03)
@@ -250,11 +251,191 @@ for o in list(steer.users_collection):
 col.objects.link(steer)
 parts.append(steer)
 sw.free()
-rbox("Floor", (0, -0.05, 0.6), (1.3, 3.1, 0.02), mats["interior"], 0.0, 1)
+rbox("Floor", (0, -0.05, 0.6), (1.3, 3.1, 0.02), mats["interior_plastic"], 0.0, 1)
+for sx in (-1, 1):
+    rbox("SeatBox", (sx * 0.33, 1.0, 0.76), (0.44, 0.44, 0.32), mats["interior_plastic"], 0.03)
+
+# The body is drawn from outside only, so through the windows the far side used to be missing and the van
+# looked hollow. A light lining stands just inside it, with the window openings left out.
+trim = vkit_materials.simple("Interior lining", (0.42, 0.41, 0.38), 0.0, 0.8)
+
+
+def lining(name, controls, taper, exponent, keep, gap=0.02):
+    ctl = [dict(y=c["y"] * (1 - gap / 1.65), hw=c["hw"] - gap, zb=c["zb"] + gap, zt=c["zt"] - gap) for c in controls]
+    o = B.loft(name, col, ctl, [trim], n=64, exponent=exponent, taper=taper, step=0.05)
+    lb = bmesh.new()
+    lb.from_mesh(o.data)
+    lb.faces.ensure_lookup_table()
+    bmesh.ops.delete(lb, geom=[f for f in lb.faces if not keep(f.calc_center_median(), f.normal)], context="FACES")
+    bmesh.ops.reverse_faces(lb, faces=lb.faces)
+    lb.to_mesh(o.data)
+    lb.free()
+    parts.append(o)
+
+
+def keep_cabin(c, n):
+    # nothing below the belt, and nothing within a hand's width of the glass
+    if c.z < 1.0:
+        return False
+    for dy in (-0.05, 0.0, 0.05):
+        for dz in (-0.04, 0.0, 0.04):
+            if glass_rule(Vector((c.x, c.y + dy, c.z + dz)), n) == 1:
+                return False
+    return True
+
+
+lining("CabinLining", cabin_ctl[1:-2], TAPER, 4.0, keep_cabin)
+lining("BodyLining", lower, 0.0, 4.5, lambda c, n: 0.6 < c.z < 0.92 and abs(n.z) < 0.7)
+
+# ------------------------------------------------------------- the ambulance's own parts
+# Exported separately, in the van's coordinates: HalalBuilder puts them on the volunteer ambulance.
+# A plain stripe and star, no protected emblem.
+van_parts = list(parts)
+parts.clear()
+kit = bpy.data.collections.new("AmbulanceKit")
+bpy.context.scene.collection.children.link(kit)
+red = vkit_materials.simple("Ambulance red", (0.72, 0.03, 0.03), 0.1, 0.35)
+beacon_a = vkit_materials.simple("Beacon red", (0.8, 0.03, 0.02), 0.0, 0.15)
+beacon_b = vkit_materials.simple("Beacon blue", (0.03, 0.12, 0.85), 0.0, 0.15)
+sheet = vkit_materials.simple("Stretcher sheet", (0.75, 0.82, 0.84), 0.0, 0.9)
+bpy.context.view_layer.update()
+SKIN = 0.004
+
+
+def draped(name, outline, mat, side=None, rear=False, front=False, grid=0.05):
+    """A flat shape (faces of 2D points) laid on the body: on a side (along y, z), the tail or the nose (x, z)."""
+    db = bmesh.new()
+    for poly in outline:
+        db.faces.new([db.verts.new((u, v, 0)) for u, v in poly])
+    for _ in range(4):                                       # small pieces follow the curve of the body
+        long = [e for e in db.edges if e.calc_length() > grid]
+        if not long:
+            break
+        bmesh.ops.subdivide_edges(db, edges=long, cuts=1)
+    bmesh.ops.triangulate(db, faces=db.faces)
+    for vert in db.verts:
+        u, v = vert.co.x, vert.co.y
+        if side:
+            x = (surf if v < 0.94 else surf_cab).side_x(u, v, side)
+            vert.co = Vector(((x if x is not None else side * 0.7) + side * SKIN, u, v))
+        else:
+            y = (surf if v < 0.93 else surf_cab).end_y(u, v, front=front)
+            vert.co = Vector((u, (y if y is not None else (1.64 if front else -1.64)) + (SKIN if front else -SKIN), v))
+    db.normal_update()
+    out_dir = Vector((side, 0, 0)) if side else Vector((0, 1 if front else -1, 0))
+    flip = [f for f in db.faces if f.normal.dot(out_dir) < 0]
+    if flip:
+        bmesh.ops.reverse_faces(db, faces=flip)
+    me = bpy.data.meshes.new(name)
+    db.to_mesh(me)
+    db.free()
+    me.materials.append(mat)
+    o = bpy.data.objects.new(name, me)
+    col.objects.link(o)
+    parts.append(o)
+    return o
+
+
+def band(u0, u1, v0, v1, step=0.08):
+    n = max(1, int(round((u1 - u0) / step)))
+    us = [u0 + (u1 - u0) * k / n for k in range(n + 1)]
+    return [[(a, v0), (b, v0), (b, v1), (a, v1)] for a, b in zip(us, us[1:])]
+
+
+def star(cu, cv, r):
+    """A plain five-pointed star as ten triangles."""
+    pts = [(cu + math.sin(k * math.pi / 5) * (r if k % 2 == 0 else r * 0.42),
+            cv + math.cos(k * math.pi / 5) * (r if k % 2 == 0 else r * 0.42)) for k in range(10)]
+    return [[(cu, cv), pts[k], pts[(k + 1) % 10]] for k in range(10)]
+
+
+def letters(text, size):
+    """Triangles of the word, its middle at (0, 0)."""
+    curve = bpy.data.curves.new("word", "FONT")
+    curve.body, curve.size = text, size
+    curve.align_x, curve.align_y = "CENTER", "CENTER"
+    curve.resolution_u = 3
+    curve.offset = size * 0.02
+    tmp = bpy.data.objects.new("word", curve)
+    col.objects.link(tmp)
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    me.calc_loop_triangles()
+    v = [tuple(p.co)[:2] for p in me.vertices]
+    out = [[v[k] for k in t.vertices] for t in me.loop_triangles]
+    bpy.data.objects.remove(tmp, do_unlink=True)
+    bpy.data.meshes.remove(me)
+    return out
+
+
+word = letters("AMBULANCE", 0.15)
+for sx in (-1, 1):
+    # on the flat of the side, over the rub strip and the wheel arches
+    draped("SideStripe", band(-1.50, 1.42, 0.640, 0.695), red, side=sx)
+    # read from outside: on the right side forward is to the reader's right, on the left side to the left
+    draped("SideWord", [[(u * sx - 0.12, z + 0.775) for u, z in t] for t in word], red, side=sx)
+    draped("SideStar", star(-0.86, 0.775, 0.06), red, side=sx)
+# on the nose mirrored, so that it reads right in the mirror of the car ahead
+front_word = letters("AMBULANCE", 0.105)
+draped("FrontWord", [[(u, z + 0.695) for u, z in t] for t in front_word], red, front=True)
+rear_word = letters("AMBULANCE", 0.10)
+draped("RearWord", [[(u, z + 0.845) for u, z in t] for t in rear_word], red, rear=True)
+draped("RearStripe", band(-0.50, 0.50, 0.565, 0.60), red, rear=True)
+
+# roof light bar: a dark base, a red and a blue half that flash in turn with the siren
+top = surf_cab.top_z(0, 0.55) or 1.86
+rbox("BarFoot", (-0.36, 0.55, top + 0.01), (0.06, 0.10, 0.06), mats["trim"], 0.01, 2)
+rbox("BarFoot", (0.36, 0.55, top + 0.01), (0.06, 0.10, 0.06), mats["trim"], 0.01, 2)
+rbox("BarBase", (0, 0.55, top + 0.05), (0.98, 0.17, 0.03), mats["trim"], 0.01, 2)
+rbox("BarMiddle", (0, 0.55, top + 0.09), (0.16, 0.15, 0.07), sheet, 0.02, 2)
+ambulance_beacons = []
+for sx, mat, tag in ((-1, beacon_b, "Blue"), (1, beacon_a, "Red")):
+    b = rbox("Beacon" + tag, (sx * 0.28, 0.55, top + 0.10), (0.38, 0.16, 0.085), mat, 0.03, 3)
+    ambulance_beacons.append(b)
+
+# the stretcher along the left side, and a cabinet on the right
+rbox("StretcherFrame", (-0.22, -0.62, 0.80), (0.50, 1.62, 0.04), mats["alloy"], 0.012, 2)
+rbox("StretcherMattress", (-0.22, -0.62, 0.86), (0.46, 1.58, 0.08), sheet, 0.035, 3)
+rbox("StretcherPillow", (-0.22, 0.05, 0.92), (0.36, 0.24, 0.07), sheet, 0.03, 3)
+rbox("Blanket", (-0.22, -0.95, 0.905), (0.48, 0.85, 0.03), red, 0.012, 2)
+for y in (-1.28, 0.04):
+    for x in (-0.42, -0.02):
+        rbox("StretcherLeg", (x, y, 0.70), (0.03, 0.03, 0.18), mats["alloy"], 0.005, 1)
+rbox("Cabinet", (0.42, -0.95, 0.93), (0.30, 0.90, 0.64), sheet, 0.02, 2)
+for k in range(3):
+    rbox("CabinetHandle", (0.262, -1.22 + k * 0.28, 1.02), (0.012, 0.12, 0.02), mats["trim"], 0.004, 1)
+rbox("AttendantSeat", (0.40, -0.18, 0.80), (0.38, 0.36, 0.08), bench2 := vkit_materials.simple("Attendant seat", (0.12, 0.13, 0.16), 0.0, 0.9), 0.03)
+rbox("AttendantBack", (0.40, -0.36, 1.06), (0.38, 0.07, 0.44), bench2, 0.03)
+
+for o in parts:
+    for m in list(o.modifiers):
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=m.name)
+kit_root = bpy.data.objects.new("AmbulanceKit", None)
+kit.objects.link(kit_root)
+body_parts = [o for o in parts if o not in ambulance_beacons]
+bpy.ops.object.select_all(action="DESELECT")
+for o in body_parts:
+    o.select_set(True)
+bpy.context.view_layer.objects.active = body_parts[0]
+bpy.ops.object.join()
+joined = bpy.context.object
+joined.name = "AmbulanceParts"
+for o in [joined] + ambulance_beacons:
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+    kit.objects.link(o)
+    o.parent = kit_root
+kit_tris = sum(len(p.vertices) - 2 for o in [joined] + ambulance_beacons for p in o.data.polygons)
+sys.stdout.write("AMBULANCE KIT %d triangles\n" % kit_tris)
+vkit_stage.export_fbx(kit, os.path.join(ROOT, "Assets", "Art", "Halal", "AmbulanceKit.fbx"))
+for o in kit.objects:
+    o.hide_render = True
+parts[:] = van_parts
 
 # ------------------------------------------------------------- assemble, LODs, export, preview
 for o in parts:
     o.parent = None
+P.plate_anchors(parts, root, col)
 lods = B.make_lods(parts, root, col)
 for w in wheels:
     w.parent = root
@@ -270,5 +451,21 @@ a = math.radians(180 + 30)
 cam.location = Vector((6.4 * math.sin(a), -6.4 * math.cos(a), 2.4))
 cam.rotation_euler = (Vector((0, -0.1, 0.85)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 vkit_stage.render(os.path.join(ROOT, "Verification", "Vehicles", NAME + "_front.png"))
+# the ambulance: the same van with the kit
+for o in kit.objects:
+    o.hide_render = False
+white = vkit_materials.simple("Preview white", (0.9, 0.9, 0.88), 0.1, 0.3)
+for slot in lods[0].material_slots:
+    if slot.material and slot.material.name.startswith("Paint"):
+        slot.material = white
+    if slot.material and slot.material.name.startswith("Bench"):
+        lods[0].data.materials[slot.slot_index] = vkit_materials.simple("Preview nothing", (1, 1, 1), alpha=0.0)
+vkit_stage.render(os.path.join(ROOT, "Verification", "Vehicles", "Ambulance_front.png"))
+cam.location = Vector((-6.2, -2.6, 2.0))
+cam.rotation_euler = (Vector((0, -0.1, 0.9)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+vkit_stage.render(os.path.join(ROOT, "Verification", "Vehicles", "Ambulance_left.png"))
+cam.location = Vector((3.2, -5.4, 2.0))
+cam.rotation_euler = (Vector((0, -0.1, 0.9)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+vkit_stage.render(os.path.join(ROOT, "Verification", "Vehicles", "Ambulance_rear.png"))
 result = {"lod_tris": [sum(len(p.vertices) - 2 for p in o.data.polygons) for o in lods],
           "wheel_tris": sum(len(p.vertices) - 2 for p in wheels[0].data.polygons)}
