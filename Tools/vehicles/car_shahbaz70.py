@@ -204,7 +204,7 @@ u, l = P.taillamp("Taillamp_C", col, mats, w=0.11, h=0.07, d=0.05)
 for o in (u, l):
     o.location = (0, -0.885, 0.665)
 parts += [u, l]
-pr = P.number_plate("PlateRear", col, mats, w=0.20, h=0.12, text="RIM 704")
+pr = P.number_plate("PlateRear", col, mats, w=0.20, h=0.12)
 pr.location = (0, -0.90, 0.545)
 pr.rotation_euler.z = math.pi
 parts.append(pr)
@@ -217,6 +217,7 @@ parts.append(vkit_rider.seated("ShahbazRider", col, hip=(0, -0.17, 0.90), hands=
 # ------------------------------------------------------------- assemble, LODs, export, preview
 for o in parts:
     o.parent = None
+P.plate_anchors(parts, root, col)
 lods = B.make_lods(parts, root, col)
 for w in wheels:
     w.parent = root
