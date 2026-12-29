@@ -43,6 +43,14 @@ public class TrafficAgent : MonoBehaviour
     float pinned, backLeft, backSteer;
     Vector3 backFrom;
 
+    /// <summary>Sends the car along another lane (after it was moved): nothing of the old way is kept.</summary>
+    public void Retarget(LaneNode node)
+    {
+        target = node;
+        previous = planned = committed = null;
+        backLeft = pinned = 0f;
+    }
+
     void Awake() => Init();
 
     /// <summary>Wires the agent to its car; runs on Awake, or lazily when stepped from editor tests.</summary>
