@@ -67,7 +67,6 @@ public class TrafficSpawner : MonoBehaviour
         foreach (var agent in spawned)
         {
             if (!agent) continue;
-            var car = agent.GetComponent<CarController>();
             // Stuck = wanted to move, but stayed within 5 m of the same spot for stuckSeconds.
             // (A car pinned against a wall can jitter above walking pace, so speed alone is not enough.)
             // Waiting at a red light or in a queue wants ~0 km/h and never counts.
@@ -82,23 +81,30 @@ public class TrafficSpawner : MonoBehaviour
             bool wasStuck = agent.target && t >= stuckSeconds && !leftMap;
             var node = FreeNode(agent.mainRoadsOnly);
             if (!node) continue;
-            Vector3 ahead = node.next[0].transform.position - node.transform.position;
-            ahead.y = 0f;
-            var rot = Quaternion.LookRotation(ahead);
-            var dest = node.transform.position + Vector3.up * 0.3f;
-            agent.transform.SetPositionAndRotation(dest, rot);
-            if (car)
-            {
-                car.Body.position = dest;
-                car.Body.rotation = rot;
-                car.Body.linearVelocity = Vector3.zero;
-                car.Body.angularVelocity = Vector3.zero;
-            }
-            agent.target = node.next[0];
-            stuck[agent] = (dest, 0f);
+            Put(agent, node);
             if (wasStuck) StuckCount++; else if (leftMap) LeftMapCount++; else DeadEndCount++;
             RecycledCount++;
         }
+    }
+
+    /// <summary>Moves a car to a lane node, standing, headed along the lane.</summary>
+    public void Put(TrafficAgent agent, LaneNode node)
+    {
+        Vector3 ahead = node.next[0].transform.position - node.transform.position;
+        ahead.y = 0f;
+        var rot = Quaternion.LookRotation(ahead);
+        var dest = node.transform.position + Vector3.up * 0.3f;
+        agent.transform.SetPositionAndRotation(dest, rot);
+        var car = agent.GetComponent<CarController>();
+        if (car)
+        {
+            car.Body.position = dest;
+            car.Body.rotation = rot;
+            car.Body.linearVelocity = Vector3.zero;
+            car.Body.angularVelocity = Vector3.zero;
+        }
+        agent.Retarget(agent.mainRoadsOnly ? node.PickNext(recycleRng ??= new System.Random(seed + 7), true) : node.next[0]);
+        stuck[agent] = (dest, 0f);
     }
 
     LaneNode FreeNode(bool mainRoadsOnly)
