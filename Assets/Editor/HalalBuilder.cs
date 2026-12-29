@@ -16,20 +16,20 @@ public static class HalalBuilder
     /// its door: the nearest open footway point. Named by their street; Faisal Masjid by its own name, at
     /// its east gate.
     /// </summary>
-    public static List<Prayers.Masjid> Masjids() => new()
+    public static List<Prayers.Masjid> Masjids() => MasjidBuilder.WithPlots(new()
     {
         new Prayers.Masjid { name = "Faisal Masjid", near = new Vector2(-2302f, 1170f) },
         new Prayers.Masjid { name = "Masjid, Jinnah Avenue", near = new Vector2(-3f, -617f) },
         new Prayers.Masjid { name = "Masjid, Street 38", near = new Vector2(-934f, -385f) },
-        new Prayers.Masjid { name = "Masjid, College Road", near = new Vector2(-528f, 411f) },
+        new Prayers.Masjid { name = "Masjid, College Road", near = new Vector2(-484f, 366f) },
         new Prayers.Masjid { name = "Masjid, Street 61", near = new Vector2(-83f, 274f) },
         new Prayers.Masjid { name = "Masjid, Street 37", near = new Vector2(843f, 499f) },
         new Prayers.Masjid { name = "Masjid, Street 50", near = new Vector2(464f, -933f) },
         new Prayers.Masjid { name = "Masjid, Street 34, G-7", near = new Vector2(250f, -2173f) },
         new Prayers.Masjid { name = "Masjid, Street 20", near = new Vector2(-1192f, 226f) },
-        new Prayers.Masjid { name = "Masjid, Kohsar Road", near = new Vector2(-796f, 242f) },
+        new Prayers.Masjid { name = "Masjid, Kohsar Road", near = new Vector2(-756f, 178f) },
         new Prayers.Masjid { name = "Masjid, Street 11", near = new Vector2(-1617f, 922f) },
-    };
+    });
 
     /// <summary>Adds or refreshes the halal systems in the open scene.</summary>
     internal static GameObject Ensure()
@@ -157,7 +157,7 @@ public static class HalalBuilder
         foreach (var r in parts.GetComponentsInChildren<Renderer>(true))
         {
             r.sharedMaterials = r.sharedMaterials.Select(m => m && Of(m.name) ? Of(m.name) : m).ToArray();
-            if (r.name.StartsWith("AmbulanceParts")) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         var bar = parts.AddComponent<LightBar>();
         bar.red = parts.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name.StartsWith("BeaconRed"));
