@@ -43,8 +43,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.35090008
   m_SuspensionSpring:
-    spring: 56080.5
-    damper: 4220.4937
+    spring: 54554.5
+    damper: 4105.6504
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -114,8 +114,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.35090008
   m_SuspensionSpring:
-    spring: 56080.5
-    damper: 4220.4937
+    spring: 54554.5
+    damper: 4105.6504
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -155,6 +155,7 @@ GameObject:
   - component: {fileID: 4312856019136128281}
   - component: {fileID: 1865468161625294537}
   - component: {fileID: 2374733545121709561}
+  - component: {fileID: 204380509360155159}
   m_Layer: 0
   m_Name: Kohistan
   m_TagString: Untagged
@@ -187,7 +188,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4392137622150330977}
   serializedVersion: 5
-  m_Mass: 1470
+  m_Mass: 1430
   m_LinearDamping: 0.02
   m_AngularDamping: 0.6
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -225,8 +226,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.9438763, y: 1.3027998, z: 4.615552}
-  m_Center: {x: -0.000028638176, y: 1.0222999, z: -0.045850072}
+  m_Size: {x: 1.9438763, y: 1.3027998, z: 4.550756}
+  m_Center: {x: -0.000028638176, y: 1.0222999, z: -0.0142501965}
 --- !u!114 &1865468161625294537
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -258,12 +259,12 @@ MonoBehaviour:
     drive: 0
     leftRest: {x: 0, y: 0, z: 0, w: 1}
     rightRest: {x: 0, y: 0, z: 0, w: 1}
-  motorTorque: 1690.5
-  brakeTorque: 4704
+  motorTorque: 1644.5
+  brakeTorque: 4576
   maxSteerAngle: 33
   topSpeedKmh: 185
-  centerOfMass: {x: 0, y: 0.33089992, z: 0.05414993}
-  antiRoll: 13230
+  centerOfMass: {x: 0, y: 0.33089992, z: 0.085749805}
+  antiRoll: 12870
   playerControlled: 0
   twoWheeler: 0
   leanPivot: {fileID: 0}
@@ -287,7 +288,24 @@ MonoBehaviour:
   headlights: 0
   indicator: 0
   blinkHz: 1.4
-  headlightRange: 45
+  headlightRange: 55
+  beamIntensity: 4.2
+  beamAngle: 58
+  beamDown: 9
+--- !u!114 &204380509360155159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4392137622150330977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 871a48859655729469a179506e23a094, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VehiclePlate
+  letters: {fileID: 2100000, guid: c853adbd9ebd7104d8e86c9805a0ce8a, type: 2}
+  distance: 45
 --- !u!1 &7471963679811721616
 GameObject:
   m_ObjectHideFlags: 0
@@ -331,8 +349,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.35090008
   m_SuspensionSpring:
-    spring: 56080.5
-    damper: 4220.4937
+    spring: 54554.5
+    damper: 4105.6504
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -437,8 +455,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.35090008
   m_SuspensionSpring:
-    spring: 56080.5
-    damper: 4220.4937
+    spring: 54554.5
+    damper: 4105.6504
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -519,11 +537,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: f61588d1461d94e45974174ba7bb7a7f, type: 3}
       propertyPath: m_Size
-      value: 0.04758303
+      value: 0.046916515
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: f61588d1461d94e45974174ba7bb7a7f, type: 3}
       propertyPath: m_LocalReferencePoint.y
-      value: -0.00040850323
+      value: -0.00009324774
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: f61588d1461d94e45974174ba7bb7a7f, type: 3}
       propertyPath: m_LocalReferencePoint.z
