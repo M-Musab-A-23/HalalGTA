@@ -717,6 +717,8 @@ public static class SliceLanes
         light.redLamp = Part(PrimitiveType.Sphere, "LampRed", new Vector3(0, 3.88f, 0.16f), Vector3.one * 0.22f, M(1)).GetComponent<Renderer>();
         light.amberLamp = Part(PrimitiveType.Sphere, "LampAmber", new Vector3(0, 3.55f, 0.16f), Vector3.one * 0.22f, M(2)).GetComponent<Renderer>();
         light.greenLamp = Part(PrimitiveType.Sphere, "LampGreen", new Vector3(0, 3.22f, 0.16f), Vector3.one * 0.22f, M(3)).GetComponent<Renderer>();
+        // For the cameras only: a trigger, so that cars do not snag on it (see CameraBlock).
+        CameraBlock.Add(pole.transform, new Vector3(0f, 2f, 0f), 4.1f, 0.16f);
         return light;
     }
 
