@@ -9,6 +9,7 @@ Each car script runs up to its "assemble" section (parts still separate), then:
   rounded nose by more than the lamp housing can close (housing depth - 10 mm: no see-through).
   Tail lamps sit at the rounded rear corners: there the edge middles count as corners.
 - Rain gutters (objects named RainGutter*): every vertex within GUTTER_GAP of another part.
+- Exhausts (objects named Exhaust*): the pipe must run into the body, not hang in the air.
 Writes Verification/Vehicles/FitCheck.txt; exit code 1 if anything fails.
 """
 import os
@@ -106,7 +107,23 @@ def check_car(script):
         ok &= good
         lines.append("  %s %s: largest gap between gutter and body %.1f mm (limit %.0f)"
                      % ("PASS" if good else "FAIL", g.name, max(0.0, worst) * 1000, GUTTER_GAP * 1000))
-    if not lenses and not gutters:
+    pipes = [o for o in meshes if o.name.startswith("Exhaust")]
+    if pipes:
+        fixed = tree_of([o for o in meshes if not o.name.startswith("Exhaust") and not o.name.startswith("Wheel")])
+        # every piece must touch the next, and at least one must run into the car
+        trees = {o.name: tree_of([o]) for o in pipes}
+        joined = {n for n, t in trees.items() if t.overlap(fixed)}
+        while True:
+            more = {n for n, t in trees.items() if n not in joined and any(t.overlap(trees[m]) for m in joined)}
+            if not more:
+                break
+            joined |= more
+        good = len(joined) == len(pipes)
+        ok &= good
+        loose = sorted(set(trees) - joined)
+        lines.append("  %s Exhaust: %d pieces, %s" % ("PASS" if good else "FAIL", len(pipes),
+                     "joined to the body" if good else "hanging in the air: " + ", ".join(loose)))
+    if not lenses and not gutters and not pipes:
         lines.append("  (no headlamps or gutters found)")
     return ok, lines
 
