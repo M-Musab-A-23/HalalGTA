@@ -168,10 +168,10 @@ for sx in (-1, 1):
 fy, ry = 2.36, -2.37
 rbox("BootChrome", (0, (surf.end_y(0, 0.9, front=False) or -2.29) - 0.006, 0.9), (0.62, 0.012, 0.03), mats["chrome"], 0.008)
 
-# number plates (Islamabad-style white plates; text added as texture later)
-pf = P.number_plate("PlateFront", col, mats, text="ICT 7016")
+# number plates (blank: the game gives every vehicle its own number)
+pf = P.number_plate("PlateFront", col, mats)
 pf.location = (0, 2.385, 0.56)
-pr = P.number_plate("PlateRear", col, mats, text="ICT 7016")
+pr = P.number_plate("PlateRear", col, mats)
 pr.location = (0, (surf.end_y(0, 0.80, front=False) or -2.3) - 0.008, 0.80)
 pr.rotation_euler.z = math.pi
 parts += [pf, pr]
@@ -211,9 +211,7 @@ for x in (-0.36, 0.06):
     wp.location = (x * 1.25, 1.07, 0.975)
     wp.rotation_euler = (math.radians(-28), 0, 0)
     parts.append(wp)
-ex = P.exhaust_tip("Exhaust", col, mats, 0.024, 0.1)
-ex.location = (-0.5, -2.34, 0.3)
-parts.append(ex)
+parts += P.exhaust("Exhaust", col, mats, (-0.5, -2.39, 0.3), 0.024, surf.bottom_z, length=0.1)
 
 parts += B.bonnet_lines(col, mats["rubber_seal"], surf, 1.15, 2.22, 0.76)
 parts += B.bonnet_lines(col, mats["rubber_seal"], surf, -1.74, -2.24, 0.72)
@@ -247,6 +245,7 @@ rbox("Floor", (0, -0.2, 0.34), (1.64, 2.9, 0.02), mats["interior"], 0.0, 1)
 # ------------------------------------------------------------- assemble, LODs, export, preview
 for o in parts:
     o.parent = None
+P.plate_anchors(parts, root, col)
 lods = B.make_lods(parts, root, col)
 for w in wheels:
     w.parent = root
