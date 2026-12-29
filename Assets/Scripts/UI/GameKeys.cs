@@ -14,7 +14,7 @@ public static class GameKeys
     {
         Forward, Back, Left, Right,
         Run, Enter, Help, Pray,
-        Brake, Handbrake, Headlights, IndicateLeft, IndicateRight, Hazard, Siren,
+        Brake, Handbrake, Headlights, IndicateLeft, IndicateRight, Hazard, Siren, Horn,
         Job, Map, Missions,
     }
 
@@ -43,6 +43,7 @@ public static class GameKeys
         D(Act.IndicateLeft, When.Driving, KeyCode.Q, "Left indicator"),
         D(Act.IndicateRight, When.Driving, KeyCode.E, "Right indicator"),
         D(Act.Hazard, When.Driving, KeyCode.X, "Hazard lights"),
+        D(Act.Horn, When.Driving, KeyCode.B, "Horn"),
         D(Act.Siren, When.Driving, KeyCode.H, "Ambulance siren"),
         D(Act.Forward, When.Anywhere, KeyCode.W, "Walk or drive forward"),
         D(Act.Back, When.Anywhere, KeyCode.S, "Walk back, brake or reverse"),
