@@ -113,6 +113,17 @@ public static class SliceTrafficBuilder
         detail &= Vehicle("the ambulance: markings, roof lights, stretcher", "AmbulanceLookTest.txt", VehicleLookTests.AmbulanceTests);
         detail &= Vehicle("headlights light the road at night", "HeadlightTest.txt", VehicleLookTests.HeadlightTests);
         detail &= Vehicle("cameras never look through the poles of traffic lights", "PoleTest.txt", VehicleLookTests.PoleTests);
+        bool World(string what, string file, System.Func<bool> test)
+        {
+            bool pass = test();
+            summary.AppendLine($"{(pass ? "PASS" : "FAIL")}  world: {what}  ({WorldTests.Folder}/{file})");
+            return pass;
+        }
+        detail &= World("ten neighbourhood masjids: footprints, gates, worshippers", "MasjidTest.txt", WorldTests.MasjidTests);
+        detail &= World("the Margalla Hills by day, at dusk and at night", "HillTest.txt", WorldTests.HillTests);
+        detail &= World("shop signs with names that can be read", "SignTest.txt", WorldTests.SignTests);
+        detail &= World("sounds: engine, tyres, city, volumes", "SoundTest.txt", WorldTests.SoundTests);
+        detail &= World("busy streets near the player, parked cars", "StreetLifeTest.txt", WorldTests.StreetLifeTests);
         TrafficTestBuilder.Build();
         string loop = File.Exists("Verification/Unity/TrafficLoopTest.txt") ? File.ReadAllText("Verification/Unity/TrafficLoopTest.txt") : "";
         bool loopOk = loop.Length > 0 && !loop.Contains("FAIL");
@@ -172,6 +183,7 @@ public static class SliceTrafficBuilder
         net.pedestrianCount = 60;
         net.spawner = spawner;
         net.buildOnAwake = true;
+        StreetLifeBuilder.Ensure(net);
         return net;
     }
 
