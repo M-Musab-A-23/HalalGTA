@@ -237,9 +237,9 @@ text("SignRearText", "11", 0.19, (0, -HL - 0.024, 2.56), True)
 rbox("EngineGrille", (0, -HL - 0.004, 1.02), (1.40, 0.02, 0.44), mats["trim"], 0.01, 1)
 for k in range(6):
     rbox("GrilleSlat", (0, -HL - 0.018, 0.86 + k * 0.065), (1.34, 0.012, 0.018), mats["trim_gloss"], 0.004, 1)
-pf = P.number_plate("PlateFront", col, mats, text="ICT 0011")
+pf = P.number_plate("PlateFront", col, mats)
 pf.location = (0, HL + 0.045, 0.46)
-pr = P.number_plate("PlateRear", col, mats, text="ICT 0011")
+pr = P.number_plate("PlateRear", col, mats)
 pr.location = (0, -HL - 0.065, 0.46)
 pr.rotation_euler.z = math.pi
 parts += [pf, pr]
@@ -282,6 +282,7 @@ parts.append(driver)
 # ------------------------------------------------------------- assemble, LODs, export, preview
 for o in parts:
     o.parent = None
+P.plate_anchors(parts, root, col)
 lods = B.make_lods(parts, root, col)
 for w in wheels:
     w.parent = root
