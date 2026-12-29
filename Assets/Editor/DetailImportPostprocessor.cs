@@ -11,7 +11,7 @@ using UnityEngine;
 /// </summary>
 public class DetailImportPostprocessor : AssetPostprocessor
 {
-    public override uint GetVersion() => 3;
+    public override uint GetVersion() => 4;
 
     void OnPostprocessModel(GameObject root)
     {
@@ -23,8 +23,8 @@ public class DetailImportPostprocessor : AssetPostprocessor
         foreach (var r in lod1) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         var group = root.GetComponent<LODGroup>();      // (not ??: a missing component is a fake null)
         if (!group) group = root.AddComponent<LODGroup>();
-        // a 1.7 m figure: full detail to ~30 m, the light one to ~250 m (before the quality LOD bias)
-        group.SetLODs(new[] { new LOD(0.05f, lod0), new LOD(0.006f, lod1) });
+        // a 1.7 m figure: full detail to ~17 m, the light one to ~250 m (before the quality LOD bias)
+        group.SetLODs(new[] { new LOD(0.09f, lod0), new LOD(0.006f, lod1) });
         group.RecalculateBounds();
     }
 }
