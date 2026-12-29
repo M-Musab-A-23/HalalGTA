@@ -16,7 +16,9 @@ public class VehicleLights : MonoBehaviour
     public bool headlights;
     public Indicator indicator;
     public float blinkHz = 1.4f;
-    public float headlightRange = 45f;
+    public float headlightRange = 55f;
+    [Tooltip("Brightness of each headlight, its width and how far down it points (degrees).")]
+    public float beamIntensity = 3.4f, beamAngle = 58f, beamDown = 10.5f;
 
     CarController car;
     readonly List<Material> white = new List<Material>(), red = new List<Material>(), amber = new List<Material>();
@@ -97,13 +99,13 @@ public class VehicleLights : MonoBehaviour
         float fz = local.z + ext.z * 0.98f, rz = local.z - ext.z * 0.98f, sx = ext.x * 0.7f;
         beams = new[]
         {
-            Make("HeadBeamL", new Vector3(-sx, lampY, fz), LightType.Spot, WarmWhite, headlightRange, 2.2f),
-            Make("HeadBeamR", new Vector3(sx, lampY, fz), LightType.Spot, WarmWhite, headlightRange, 2.2f),
+            Make("HeadBeamL", new Vector3(-sx, lampY, fz), LightType.Spot, WarmWhite, headlightRange, beamIntensity),
+            Make("HeadBeamR", new Vector3(sx, lampY, fz), LightType.Spot, WarmWhite, headlightRange, beamIntensity),
         };
         foreach (var b in beams)
         {
-            b.spotAngle = 62f;
-            b.transform.localRotation = Quaternion.Euler(6f, 0f, 0f);
+            b.spotAngle = beamAngle;
+            b.transform.localRotation = Quaternion.Euler(beamDown, 0f, 0f);
         }
         blinkers = new[]
         {
@@ -135,7 +137,14 @@ public class VehicleLights : MonoBehaviour
         SetEmission(red, BrakeRed, braking ? 4f : headlights ? 1.2f : 0f);
         // real light from the beams only for the player's car and cars near the camera (40 cars x 2 spots is too much)
         bool near = car.playerControlled || (Camera.main && (Camera.main.transform.position - transform.position).sqrMagnitude < 70f * 70f);
-        foreach (var b in beams) b.enabled = headlights && near;
+        // The street lamps take the few lights that are drawn per pixel; without this the player's own beams fall
+        // back to vertex lighting, which a road of long triangles does not show at all.
+        var mode = car.playerControlled ? LightRenderMode.ForcePixel : LightRenderMode.Auto;
+        foreach (var b in beams)
+        {
+            b.enabled = headlights && near;
+            if (b.renderMode != mode) b.renderMode = mode;
+        }
         bool left = blinkOn && (indicator == Indicator.Left || indicator == Indicator.Hazard);
         bool right = blinkOn && (indicator == Indicator.Right || indicator == Indicator.Hazard);
         LeftLit = left; RightLit = right;
