@@ -161,6 +161,7 @@ public class DayNight : MonoBehaviour
                 sun.shadowStrength = 0.5f;
             }
         }
+        if (sun) Hills.Shine(sun.color, sun.intensity, RenderSettings.ambientSkyColor, -sun.transform.forward, night);
         var nightSky = new Color(0.11f, 0.14f, 0.24f);           // bright enough to drive by
         var duskSky = new Color(0.55f, 0.45f, 0.45f);
         RenderSettings.ambientSkyColor = Color.Lerp(Color.Lerp(daySky, duskSky, dusk * 0.5f), nightSky, night);
