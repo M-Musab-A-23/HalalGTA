@@ -50,8 +50,8 @@ public static partial class HalalTests
             GameKeys.Reset();
             GameSettings.Current = GameSettings.Load(TestSettings, out _);
             Check(GameKeys.Of(GameKeys.Act.Job) == KeyCode.G && GameKeys.Of(GameKeys.Act.Map) == KeyCode.K && GameKeys.Of(GameKeys.Act.Pray) == KeyCode.L, $"kept in the settings file: {string.Join(", ", GameSettings.Current.keys)}");
-            GameKeys.Load(new[] { "Job:Nonsense", "What:K", "Map:Escape", null, "Siren:B" });
-            Check(GameKeys.Of(GameKeys.Act.Job) == KeyCode.J && GameKeys.Of(GameKeys.Act.Map) == KeyCode.G && GameKeys.Of(GameKeys.Act.Siren) == KeyCode.B, "lines that make no sense are left out");
+            GameKeys.Load(new[] { "Job:Nonsense", "What:K", "Map:Escape", null, "Siren:N" });
+            Check(GameKeys.Of(GameKeys.Act.Job) == KeyCode.J && GameKeys.Of(GameKeys.Act.Map) == KeyCode.G && GameKeys.Of(GameKeys.Act.Siren) == KeyCode.N, "lines that make no sense are left out");
             GameKeys.Load(new[] { "Job:G" });
             Check(GameKeys.Of(GameKeys.Act.Job) == KeyCode.J, "a file with a clash: the game's own keys");
             File.WriteAllText(TestSettings, "{\"version\": 1, \"mouseSpeed\": 3.0}");
