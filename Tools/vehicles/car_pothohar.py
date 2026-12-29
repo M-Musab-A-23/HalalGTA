@@ -230,9 +230,9 @@ rbox("TailgateBadge", (0, ty - 0.006, 0.86), (0.9, 0.008, 0.07), mats["chrome"],
 rbox("TowHitch", (0, -2.8, 0.52), (0.07, 0.16, 0.07), mats["underbody"], 0.01)
 fy, ry = 2.31, -2.30
 
-pf = P.number_plate("PlateFront", col, mats, text="ICT 4512")
+pf = P.number_plate("PlateFront", col, mats)
 pf.location = (0, 2.71, 0.66)
-pr = P.number_plate("PlateRear", col, mats, text="ICT 4512")
+pr = P.number_plate("PlateRear", col, mats)
 pr.location = (0, -2.77, 0.59)
 pr.rotation_euler.z = math.pi
 parts += [pf, pr]
@@ -265,9 +265,7 @@ for x in (-0.45, 0.08):
     wp.location = (x, 1.52, 1.1)
     wp.rotation_euler = (math.radians(-28), 0, 0)
     parts.append(wp)
-ex = P.exhaust_tip("Exhaust", col, mats, 0.035, 0.12)
-ex.location = (-0.6, -2.62, 0.44)
-parts.append(ex)
+parts += P.exhaust("Exhaust", col, mats, (-0.6, -2.67, 0.44), 0.035, surf.bottom_z, length=0.12)
 parts += B.bonnet_lines(col, mats["rubber_seal"], surf, 1.56, 2.5, 0.8)
 
 # ------------------------------------------------------------- interior (right-hand drive)
@@ -299,6 +297,7 @@ rbox("Floor", (0, 0.12, 0.52), (1.68, 2.2, 0.02), mats["interior"], 0.0, 1)
 # ------------------------------------------------------------- assemble, LODs, export, preview
 for o in parts:
     o.parent = None
+P.plate_anchors(parts, root, col)
 lods = B.make_lods(parts, root, col)
 for w in wheels:
     w.parent = root
