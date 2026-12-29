@@ -160,18 +160,15 @@ for sx in (-1, 1):
         m.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
         m.data.flip_normals()
     parts.append(m)
-pf = P.number_plate("PlateFront", col, mats, w=0.30, h=0.09, text="RIR 418")
+pf = P.number_plate("PlateFront", col, mats, w=0.30, h=0.09)
 pf.location = (0, (surf_n.end_y(0, 0.59) or 1.12) + 0.006, 0.59)
-pr = P.number_plate("PlateRear", col, mats, w=0.34, h=0.10, text="RIR 418")
+pr = P.number_plate("PlateRear", col, mats, w=0.34, h=0.10)
 pr.location = (0, (surf.end_y(0, 0.56, front=False) or -1.33) - 0.006, 0.56)
 pr.rotation_euler.z = math.pi
 parts += [pf, pr]
 rbox("EngineVent", (0, (surf.end_y(0, 0.80, front=False) or -1.33) - 0.002, 0.80), (0.56, 0.012, 0.12), mats["trim"], 0.004, 1)
 rbox("BumperRear", (0, -1.36, 0.40), (1.10, 0.05, 0.06), mats["chrome"], 0.015)
-ex = P.exhaust_tip("Exhaust", col, mats, 0.02, 0.12)
-ex.location = (0.36, -1.32, 0.32)
-ex.rotation_euler.z = -math.pi / 2
-parts.append(ex)
+parts += P.exhaust("Exhaust", col, mats, (0.36, -1.32, 0.32), 0.02, surf.bottom_z, length=0.12)
 
 # ------------------------------------------------------------- seats, handlebar, driver
 rbox("DriverSeat", (0, 0.02, 0.66), (0.52, 0.30, 0.10), mats["interior"], 0.03)
@@ -189,6 +186,7 @@ parts.append(vkit_rider.seated("SawariDriver", col, hip=(0, 0.0, 0.80), hands=(0
 # ------------------------------------------------------------- assemble, LODs, export, preview
 for o in parts:
     o.parent = None
+P.plate_anchors(parts, root, col)
 lods = B.make_lods(parts, root, col)
 for w in wheels:
     w.parent = root
