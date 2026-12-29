@@ -224,6 +224,7 @@ public class TrafficAgent : MonoBehaviour
         rel.y = 0f;
         var box = GetComponent<BoxCollider>();
         float half = box ? box.size.x * 0.5f : 0.8f, nose = box ? box.center.z + box.size.z * 0.5f : 2f;
+        float tail = box ? box.size.z * 0.5f - box.center.z : 2f;
         float v = Mathf.Max(2f, car.SpeedKmh / 3.6f), look = v * v / 5f + nose + 12f;
         Vector3 walk = p.Velocity;
         LaneNode next = Planned();
@@ -236,9 +237,12 @@ public class TrafficAgent : MonoBehaviour
             {
                 Vector3 here = at + dir * k;
                 float wide = half + (s < nose ? 0.45f : 0.8f);              // beside the car is closer than in front of it
-                float when = Mathf.Min(3f, Mathf.Max(0f, s - nose) / v);
-                if ((here - rel).sqrMagnitude < wide * wide || (here - rel - walk * when).sqrMagnitude < wide * wide)
-                    return Mathf.Max(0f, s - nose - 2f);
+                if ((here - rel).sqrMagnitude < wide * wide) return Mathf.Max(0f, s - nose - 2f);
+                // from the moment the nose gets here until the tail has gone by: a person let past the nose of a
+                // bus must not walk into its side
+                float first = Mathf.Min(3f, Mathf.Max(0f, s - nose) / v), last = Mathf.Min(3.5f, (s + tail) / v);
+                for (float when = first; when <= last; when += 0.25f)
+                    if ((here - rel - walk * when).sqrMagnitude < wide * wide) return Mathf.Max(0f, s - nose - 2f);
             }
             if (!next) break;
             at = end;
