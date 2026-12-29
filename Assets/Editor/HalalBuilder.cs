@@ -110,6 +110,7 @@ public static class HalalBuilder
             for (int i = 0; i < mats.Length; i++) if (mats[i] && mats[i].name.StartsWith("Paint ")) { mats[i] = white; changed = true; }
             if (changed) r.sharedMaterials = mats;
         }
+        Fit(go, own.GetComponent<VehicleAccess>() ? own.GetComponent<VehicleAccess>().invisible : null);
         var access = go.GetComponent<VehicleAccess>();
         if (!access) access = go.AddComponent<VehicleAccess>();               // (Unity's fake null defeats ??)
         access.right = VehicleAccess.Right.None;
@@ -117,6 +118,58 @@ public static class HalalBuilder
         if (!go.GetComponent<ImpactWatch>()) go.AddComponent<ImpactWatch>();
         EditorUtility.SetDirty(go);
         return car;
+    }
+
+    /// <summary>
+    /// Makes the van an ambulance: stripes, a plain star and the word AMBULANCE (mirrored on the nose, to be
+    /// read in a driving mirror), the roof lights, and a stretcher and cabinet in place of the benches. The
+    /// parts come from Tools/vehicles/car_dhoke.py. The red cross and crescent are protected and not used.
+    /// </summary>
+    static void Fit(GameObject van, Material invisible)
+    {
+        const string fbx = "Assets/Art/Halal/AmbulanceKit.fbx";
+        var kit = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+        var model = van.transform.Find("Model");
+        if (!kit || !model) { Debug.LogError($"HalalBuilder: {(kit ? "the van has no model" : fbx + " is missing")}"); return; }
+        foreach (var old in van.GetComponentsInChildren<LightBar>(true)) if (old) Object.DestroyImmediate(old.gameObject);
+        var parts = (GameObject)PrefabUtility.InstantiatePrefab(kit, van.transform);
+        parts.name = "Ambulance parts";
+        parts.transform.SetPositionAndRotation(model.position, model.rotation);
+        parts.transform.localScale = model.localScale;
+        Material Lamp(string n, Color c)
+        {
+            var m = Material(n, c, 0.85f);
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", Color.black);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+        Material Of(string n) => n switch
+        {
+            "Ambulance red" => Material(n, new Color(0.80f, 0.06f, 0.05f), 0.55f),
+            "Beacon red" => Lamp(n, new Color(0.75f, 0.05f, 0.04f)),
+            "Beacon blue" => Lamp(n, new Color(0.05f, 0.18f, 0.8f)),
+            "Stretcher sheet" => Material(n, new Color(0.80f, 0.86f, 0.88f), 0.15f),
+            "Attendant seat" => Material(n, new Color(0.16f, 0.18f, 0.22f), 0.2f),
+            _ => AssetDatabase.LoadAssetAtPath<Material>($"Assets/Materials/Vehicles/{n}.mat"),
+        };
+        foreach (var r in parts.GetComponentsInChildren<Renderer>(true))
+        {
+            r.sharedMaterials = r.sharedMaterials.Select(m => m && Of(m.name) ? Of(m.name) : m).ToArray();
+            if (r.name.StartsWith("AmbulanceParts")) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        var bar = parts.AddComponent<LightBar>();
+        bar.red = parts.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name.StartsWith("BeaconRed"));
+        bar.blue = parts.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name.StartsWith("BeaconBlue"));
+        var lod = parts.AddComponent<LODGroup>();
+        lod.SetLODs(new[] { new LOD(0.012f, parts.GetComponentsInChildren<Renderer>(true)) });
+        lod.RecalculateBounds();
+        // the benches make room for the stretcher
+        if (invisible)
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                if (r.sharedMaterials.Any(m => m && m.name.StartsWith("Bench fabric")))
+                    r.sharedMaterials = r.sharedMaterials.Select(m => m && m.name.StartsWith("Bench fabric") ? invisible : m).ToArray();
     }
 
     /// <summary>
