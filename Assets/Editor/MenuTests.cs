@@ -136,7 +136,7 @@ public static partial class HalalTests
             // ---- settings, applied at once and kept in their file
             menu.Select("Settings"); menu.Choose();
             items = menu.Items();
-            Check(items.Count == 12 && items.Take(11).All(i => i.change != null), $"settings: {string.Join(" / ", items.Select(i => i.text))}");
+            Check(items.Count == 15 && items.Take(14).All(i => i.change != null), $"settings: {string.Join(" / ", items.Select(i => i.text))}");
             void Change(string start, int dir) { menu.Select(start); menu.Items()[menu.Selected].change(dir); }
             float speed = GameSettings.Current.mouseSpeed;
             Change("Mouse speed", 1);
