@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6145824073755345612}
   - component: {fileID: 9031679769993333840}
   - component: {fileID: 1735712029957779465}
+  - component: {fileID: 945519170055284571}
   m_Layer: 0
   m_Name: Shahbaz70
   m_TagString: Untagged
@@ -83,8 +84,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.6642798, y: 1.4232303, z: 1.7569424}
-  m_Center: {x: 0, y: 1.0061023, z: -0.030714327}
+  m_Size: {x: 0.6642798, y: 1.4232302, z: 1.7555053}
+  m_Center: {x: 0, y: 1.0061023, z: -0.029973518}
 --- !u!114 &9031679769993333840
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120,7 +121,7 @@ MonoBehaviour:
   brakeTorque: 544
   maxSteerAngle: 33
   topSpeedKmh: 85
-  centerOfMass: {x: 0, y: 0.15, z: 0.069285676}
+  centerOfMass: {x: 0, y: 0.15, z: 0.07002649}
   antiRoll: 1530
   playerControlled: 0
   twoWheeler: 1
@@ -145,7 +146,24 @@ MonoBehaviour:
   headlights: 0
   indicator: 0
   blinkHz: 1.4
-  headlightRange: 45
+  headlightRange: 55
+  beamIntensity: 4.2
+  beamAngle: 58
+  beamDown: 9
+--- !u!114 &945519170055284571
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 662311308443220915}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 871a48859655729469a179506e23a094, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VehiclePlate
+  letters: {fileID: 2100000, guid: c853adbd9ebd7104d8e86c9805a0ce8a, type: 2}
+  distance: 45
 --- !u!1 &860874590941191962
 GameObject:
   m_ObjectHideFlags: 0
@@ -189,8 +207,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.27448723
   m_SuspensionSpring:
-    spring: 14468.815
-    damper: 1088.8909
+    spring: 14484.829
+    damper: 1090.0961
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -260,8 +278,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.27448723
   m_SuspensionSpring:
-    spring: 11473.186
-    damper: 863.44653
+    spring: 11457.171
+    damper: 862.24133
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -415,11 +433,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 0b035116a65507b48aa2b2aa14db80db, type: 3}
       propertyPath: m_Size
-      value: 0.018025018
+      value: 0.018010203
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 0b035116a65507b48aa2b2aa14db80db, type: 3}
       propertyPath: m_LocalReferencePoint.y
-      value: -0.00006730296
+      value: -0.000059895217
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: 0b035116a65507b48aa2b2aa14db80db, type: 3}
       propertyPath: m_LocalReferencePoint.z
