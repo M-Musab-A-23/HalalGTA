@@ -37,6 +37,7 @@ public class ImpactWatch : MonoBehaviour
             float k = Mathf.Abs(Vector3.Dot(c.relativeVelocity, p.normal));
             if (k > knock) { knock = k; at = p.point; }
         }
+        CitySound.Knock(at, knock);
         JobBoard.Current.Impact(car, c.collider, knock, c.relativeVelocity.magnitude, Before, at);
     }
 }
