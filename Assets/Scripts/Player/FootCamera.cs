@@ -77,15 +77,15 @@ public class FootCamera : MonoBehaviour
     float Free(Vector3 from, Vector3 dir)
     {
         float free = distance;
-        int n = Physics.SphereCastNonAlloc(from, radius, dir, hits, distance, ~0, QueryTriggerInteraction.Ignore);
+        int n = Physics.SphereCastNonAlloc(from, radius, dir, hits, distance, ~0, QueryTriggerInteraction.Collide);
         for (int i = 0; i < n; i++)
         {
             var c = hits[i].collider;
-            if (c.transform.IsChildOf(target.transform)) continue;
+            if (CameraBlock.Ignored(c) || c.transform.IsChildOf(target.transform)) continue;
             if (c.attachedRigidbody && c.attachedRigidbody.isKinematic) continue;      // passers-by
             if (hits[i].distance <= 0f)                                                // already touching at the shoulders
             {
-                if (Physics.Raycast(from, dir, out var ray, distance, ~0, QueryTriggerInteraction.Ignore) && ray.collider == c)
+                if (c.Raycast(new Ray(from, dir), out var ray, distance))
                     free = Mathf.Min(free, Mathf.Max(0f, ray.distance - radius));
                 continue;
             }
