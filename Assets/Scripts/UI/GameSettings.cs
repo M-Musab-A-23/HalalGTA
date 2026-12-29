@@ -24,6 +24,8 @@ public class GameSettings
     public bool realPrayerTimes;
     public float dayMinutes = 48f;
     public long nisab = Giving.DefaultNisab;
+    /// <summary>Volume of everything, of the effects (engine, tyres, knocks, steps, menus) and of the surroundings (city, birds, crickets), in percent.</summary>
+    public int masterVolume = 100, effectsVolume = 80, ambienceVolume = 70;
     /// <summary>Size of all text on screen, in percent.</summary>
     public int textSize = 100;
     /// <summary>The keys the player has changed (GameKeys).</summary>
@@ -105,6 +107,9 @@ public class GameSettings
         if (Array.IndexOf(DayChoices, dayMinutes) < 0) dayMinutes = 48f;
         nisab = Math.Clamp(nisab, MinNisab, MaxNisab);
         if (Array.IndexOf(TextChoices, textSize) < 0) textSize = 100;
+        masterVolume = Mathf.Clamp(masterVolume, 0, 100);
+        effectsVolume = Mathf.Clamp(effectsVolume, 0, 100);
+        ambienceVolume = Mathf.Clamp(ambienceVolume, 0, 100);
         keys ??= Array.Empty<string>();
     }
 
