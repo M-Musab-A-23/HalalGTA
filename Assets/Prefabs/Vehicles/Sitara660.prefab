@@ -43,8 +43,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.26660007
   m_SuspensionSpring:
-    spring: 31664.5
-    damper: 2383
+    spring: 30901.5
+    damper: 2325.5784
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -149,8 +149,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.26660007
   m_SuspensionSpring:
-    spring: 31664.5
-    damper: 2383
+    spring: 30901.5
+    damper: 2325.5784
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -220,8 +220,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.26660007
   m_SuspensionSpring:
-    spring: 31664.5
-    damper: 2383
+    spring: 30901.5
+    damper: 2325.5784
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -261,6 +261,7 @@ GameObject:
   - component: {fileID: 8955296606903431675}
   - component: {fileID: 4205553607557906373}
   - component: {fileID: 4079598374696049350}
+  - component: {fileID: 805297309014266777}
   m_Layer: 0
   m_Name: Sitara660
   m_TagString: Untagged
@@ -293,7 +294,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7686954517598496247}
   serializedVersion: 5
-  m_Mass: 830
+  m_Mass: 810
   m_LinearDamping: 0.02
   m_AngularDamping: 0.6
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -331,8 +332,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.4534403, y: 1.1934006, z: 3.4690123}
-  m_Center: {x: 0, y: 0.8833002, z: 0.068149894}
+  m_Size: {x: 1.4534403, y: 1.1934006, z: 3.4236157}
+  m_Center: {x: 0, y: 0.8833002, z: 0.08974997}
 --- !u!114 &4205553607557906373
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -364,12 +365,12 @@ MonoBehaviour:
     drive: 0
     leftRest: {x: 0, y: 0, z: 0, w: 1}
     rightRest: {x: 0, y: 0, z: 0, w: 1}
-  motorTorque: 954.5
-  brakeTorque: 2656
+  motorTorque: 931.5
+  brakeTorque: 2592
   maxSteerAngle: 33
   topSpeedKmh: 145
-  centerOfMass: {x: 0, y: 0.24659993, z: 0.16814989}
-  antiRoll: 7470
+  centerOfMass: {x: 0, y: 0.24659993, z: 0.18974997}
+  antiRoll: 7290
   playerControlled: 0
   twoWheeler: 0
   leanPivot: {fileID: 0}
@@ -393,7 +394,24 @@ MonoBehaviour:
   headlights: 0
   indicator: 0
   blinkHz: 1.4
-  headlightRange: 45
+  headlightRange: 55
+  beamIntensity: 4.2
+  beamAngle: 58
+  beamDown: 9
+--- !u!114 &805297309014266777
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7686954517598496247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 871a48859655729469a179506e23a094, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VehiclePlate
+  letters: {fileID: 2100000, guid: c853adbd9ebd7104d8e86c9805a0ce8a, type: 2}
+  distance: 45
 --- !u!1 &8800614758119460909
 GameObject:
   m_ObjectHideFlags: 0
@@ -437,8 +455,8 @@ WheelCollider:
   m_Center: {x: 0, y: 0, z: 0}
   m_Radius: 0.26660007
   m_SuspensionSpring:
-    spring: 31664.5
-    damper: 2383
+    spring: 30901.5
+    damper: 2325.5784
     targetPosition: 0.5
   m_SuspensionDistance: 0.18
   m_ForceAppPointDistance: 0.1
@@ -519,15 +537,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: d668ed1751e54984e86265eae80af494, type: 3}
       propertyPath: m_Size
-      value: 0.035763025
+      value: 0.035296038
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: d668ed1751e54984e86265eae80af494, type: 3}
       propertyPath: m_LocalReferencePoint.y
-      value: -0.00031850394
+      value: -0.00010301173
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: d668ed1751e54984e86265eae80af494, type: 3}
       propertyPath: m_LocalReferencePoint.z
-      value: 0.008528874
+      value: 0.008511669
       objectReference: {fileID: 0}
     - target: {fileID: 4742473837712756890, guid: d668ed1751e54984e86265eae80af494, type: 3}
       propertyPath: m_LODs.Array.data[0].screenRelativeHeight
