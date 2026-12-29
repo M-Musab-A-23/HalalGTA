@@ -20,7 +20,7 @@ public class BuildingDetailPostprocessor : AssetPostprocessor
     public const string ChunkFolder = "Assets/Art/Map/IslamabadSlice";
     public const string MaterialFolder = "Assets/Materials/Map";
     // Bumping this re-imports the chunks (the processed data is part of the import result).
-    public override uint GetVersion() => 5;
+    public override uint GetVersion() => 6;
 
     public const float FloorH = 3.2f, TowerFloorH = 3.6f;
     /// <summary>Doubled building shells left out since the editor started (tests report it).</summary>
@@ -214,6 +214,10 @@ public class BuildingDetailPostprocessor : AssetPostprocessor
             if (seen.ContainsKey(key)) duplicate.Add(b); else seen[key] = b;
         }
         DuplicatesRemoved += duplicate.Count;
+
+        // the neighbourhood masjids have models of their own: their plain blocks are left out
+        foreach (var b in bboxOf.Keys)
+            if (MasjidBuilder.Replaces((bboxOf[b].lo + bboxOf[b].hi) * 0.5f, b.centre)) duplicate.Add(b);
 
         var buildings = islandOf.Values.Where(b => !duplicate.Contains(b)).ToList();
         foreach (var b in buildings)
