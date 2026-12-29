@@ -46,7 +46,41 @@ public class PedestrianWalker : MonoBehaviour
         body.interpolation = RigidbodyInterpolation.Interpolate;
     }
 
-    void Update() => Step(Time.deltaTime);
+    /// <summary>Puts the walker down at another place, on the way to the given point.</summary>
+    public void Place(WalkNode at, WalkNode to)
+    {
+        if (rng == null) Init();
+        Vector3 p = at.transform.position;
+        transform.position = p;
+        GetComponent<Rigidbody>().position = p;
+        previous = at;
+        target = to;
+        Waiting = false;
+        OnCrossing = at.IsCrossing(to);
+        Vector3 way = to.transform.position - p;
+        way.y = 0f;
+        if (way.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(way) * Quaternion.Euler(0f, modelYaw, 0f);
+    }
+
+    /// <summary>A person's shadow is eleven pieces: only near the camera is it worth drawing.</summary>
+    const float ShadowWithin = 38f;
+    Renderer[] parts;
+    bool shadows = true;
+    float nextShadow;
+
+    void Shadows()
+    {
+        if (Time.time < nextShadow) return;
+        nextShadow = Time.time + 0.5f + (seed & 15) * 0.01f;
+        var cam = Camera.main;
+        bool on = cam && (cam.transform.position - transform.position).sqrMagnitude < ShadowWithin * ShadowWithin;
+        if (on == shadows) return;
+        shadows = on;
+        parts ??= GetComponentsInChildren<Renderer>(true);
+        foreach (var r in parts) if (r) r.shadowCastingMode = on ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+    }
+
+    void Update() { Step(Time.deltaTime); Shadows(); }
 
     /// <summary>One movement + animation step; public so editor tests can run it.</summary>
     public void Step(float dt)
