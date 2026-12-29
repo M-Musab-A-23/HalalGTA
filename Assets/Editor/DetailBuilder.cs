@@ -62,6 +62,7 @@ public static class DetailBuilder
         Ground("Map concrete", 5, new Color(0.62f, 0.61f, 0.58f), new Color(0.56f, 0.55f, 0.52f), 10f, 0.15f);
         var facade = Mat(MapMats, "Map facade", "Margalla/Facade");
         facade.SetFloat("_Roof", 0f);
+        facade.SetTexture("_Signs", Sheet("Assets/Art/Signs/ShopSigns.png", TextureImporterFormat.BC4));
         var roof = Mat(MapMats, "Map roof", "Margalla/Facade");
         roof.SetFloat("_Roof", 1f);
         // parts the building detail adds (BuildingDetailPostprocessor)
@@ -72,6 +73,22 @@ public static class DetailBuilder
         Standard(MapMats, "Map dark metal", new Color(0.12f, 0.12f, 0.13f), 0.6f, 0.4f);
         AssetDatabase.SaveAssets();
         EnsureChunkDetail();
+    }
+
+    /// <summary>A sheet of lettering, compressed, with smaller copies for the distance.</summary>
+    public static Texture2D Sheet(string path, TextureImporterFormat format)
+    {
+        var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+        if (!imp) { Debug.LogError($"DetailBuilder: {path} is missing"); return null; }
+        var pc = imp.GetPlatformTextureSettings("Standalone");
+        if (!pc.overridden || pc.format != format || imp.wrapMode != TextureWrapMode.Clamp || !imp.mipmapEnabled)
+        {
+            imp.wrapMode = TextureWrapMode.Clamp; imp.mipmapEnabled = true; imp.anisoLevel = 6; imp.sRGBTexture = format != TextureImporterFormat.BC4;
+            pc.overridden = true; pc.format = format; pc.maxTextureSize = 2048;
+            imp.SetPlatformTextureSettings(pc);
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
     }
 
     /// <summary>
@@ -150,6 +167,17 @@ public static class DetailBuilder
         dn.fixedHour = -1f;
         EditorUtility.SetDirty(dn);
 
+        var hills = Object.FindFirstObjectByType<Hills>();
+        if (!hills) hills = new GameObject("Margalla Hills (backdrop)").AddComponent<Hills>();
+        hills.material = Mat(MapMats, "Margalla Hills", "Margalla/Hills");
+        hills.material.SetVector("_Haze", new Vector4(0.24f, 0.62f, 0f, 0f));
+        hills.GetComponent<MeshRenderer>().sharedMaterial = hills.material;
+        EditorUtility.SetDirty(hills);
+
+        MasjidBuilder.Ensure(log);
+
+        if (!Object.FindFirstObjectByType<CitySound>()) new GameObject("Sounds of the city").AddComponent<CitySound>();
+
         if (!Object.FindFirstObjectByType<CameraReflections>())
             new GameObject("Reflections (follow the camera)").AddComponent<CameraReflections>();
 
@@ -196,6 +224,7 @@ public static class DetailBuilder
     {
         UnityEditor.SceneManagement.EditorSceneManager.OpenScene(IslamabadSliceBuilder.ScenePath);
         VehiclePrefabBuilder.SideLamps();
+        SliceTrafficBuilder.Ensure();
         JobBuilder.Ensure();
         HalalBuilder.Ensure();
         Ensure();
