@@ -432,13 +432,31 @@ public static partial class PlayerTests
                     if (driver.Vehicle) ForceOut(driver);
                     p.SetOnFoot(true);
                     Place(car, ground + Vector3.up * 2f, -outward);                 // (clear of the ground: a wheel put into it is thrown out)
+                    driver.Take(car);
                     car.transform.rotation = lean;
                     car.Body.rotation = car.transform.rotation;
-                    driver.Take(car);
                     car.brake = 1f;
+                    Run(new[] { car }, 0.02f);
+                    if (car.SpeedKmh > 100f) { cases--; continue; }                     // (put into the edge of a bridge deck and thrown out)
                     Run(new[] { car }, 3f);
                     for (int k = 0; k < 14 && car.SpeedKmh > 1f; k++) Run(new[] { car }, 0.5f);          // until it has come to rest
-                    if (!ExitSpot.Helpless(car)) { good++; continue; }
+                    if (!ExitSpot.Helpless(car))
+                    {
+                        // not hung up: then it must drive away, backwards or forwards, with some steering
+                        Vector3 from = car.transform.position;
+                        float gone = 0f;
+                        car.brake = 0f;
+                        foreach (var (throttle, steer) in new[] { (-1f, 0f), (-1f, 1f), (1f, -1f), (1f, 0f) })
+                        {
+                            if (gone > 2f) break;
+                            car.throttle = throttle; car.steer = steer;
+                            for (int k = 0; k < 8 && gone <= 2f; k++) { Run(new[] { car }, 0.5f); gone = Vector3.Distance(from, car.transform.position); }
+                        }
+                        car.throttle = car.steer = 0f;
+                        if (gone > 2f) good++;
+                        else log.AppendLine($"INFO    stuck at {from:F0}, leaning {Vector3.Angle(car.transform.up, Vector3.up):0} degrees, moved {gone:0.0} m; wheels down {car.front.left.isGrounded} {car.front.right.isGrounded} {car.rear.left.isGrounded} {car.rear.right.isGrounded}");
+                        continue;
+                    }
                     hung++;
                     if (driver.Hint() != null) hinted++;
                     driver.Ride();
@@ -457,7 +475,7 @@ public static partial class PlayerTests
         car.transform.SetPositionAndRotation(home.Item1, home.Item2);
         Physics.SyncTransforms();
         Check(cases >= 10 && hung > 0 && hinted == hung, $"nosing down the side of the cutting: hung up in {hung} of {cases} places, and told how to get free in {hinted}");
-        Check(good == cases, $"and on its wheels again in {good}/{cases}");
+        Check(good == cases, $"it drives away, or is on its wheels again, in {good}/{cases}");
     }
 
     // ------------------------------------------------------------------ traffic
