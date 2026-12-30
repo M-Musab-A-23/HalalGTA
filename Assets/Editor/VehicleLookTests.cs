@@ -305,13 +305,65 @@ public static class VehicleLookTests
                 float on = Road(Shoot(cam, rt, $"night_{tag}_on.png"));
                 foreach (var b in beams) { b.renderMode = LightRenderMode.Auto; b.intensity = 2.2f; b.range = 45f; b.spotAngle = 62f; b.transform.localRotation = Quaternion.Euler(6f, 0f, 0f); }
                 float old = Road(Shoot(cam, rt, $"night_{tag}_before.png"));
-                foreach (var b in beams) { b.intensity = lights.beamIntensity; b.range = lights.headlightRange; b.spotAngle = lights.beamAngle; b.transform.localRotation = Quaternion.Euler(lights.beamDown, 0f, 0f); }
+                foreach (var b in beams) { b.intensity = lights.beamIntensity; b.range = lights.headlightRange; b.spotAngle = lights.beamAngle; b.transform.localRotation = Quaternion.Euler(lights.beamDown, 0f, 0f); b.renderMode = LightRenderMode.ForcePixel; }
                 lights.Refresh(0f);
                 Check(beams.Length == 2 && beams.All(b => b.enabled && b.renderMode == LightRenderMode.ForcePixel), "the player's two beams are drawn per pixel");
                 Check(on > off * 1.6f && on > off + 0.06f && on >= old, $"{where}, 22:00: the road 10-25 m ahead {off:0.000} without, {on:0.000} with headlights (as they were: {old:0.000})");
-                car.playerControlled = false; lights.Refresh(0f);
-                Check(beams.All(b => b.renderMode == LightRenderMode.Auto), "other cars' beams are left to the engine");
+                car.playerControlled = false;
                 lights.headlights = false; lights.Refresh(0f);
+                cam.targetTexture = null;
+                Object.DestroyImmediate(cam.gameObject);
+            }
+
+            // Cars of the traffic on Jinnah Avenue, and a house across it that their beams do not reach: it must stay
+            // as dark as it is. (Vertex lighting knows no cone: whole houses and trees lit up.)
+            {
+                Vector3 there = new Vector3(-165f, 0f, -600f);
+                var node = net.Built.lanes.SelectMany(l => l.nodes).Where(n => n && n.next.Count > 0 && n.next[0]).OrderBy(n => SliceGeo.Flat(n.transform.position - there).sqrMagnitude).First();
+                Vector3 dir = SliceGeo.Flat(node.next[0].transform.position - node.transform.position).normalized, right = Vector3.Cross(Vector3.up, dir);
+                var row = switcher.cars.Take(3).Select(c => c.GetComponent<VehicleLights>()).ToArray();
+                for (int i = 0; i < row.Length; i++)
+                {
+                    row[i].transform.SetPositionAndRotation(node.transform.position - dir * (12f + i * 10f) + Vector3.up * 0.3f, Quaternion.LookRotation(dir));
+                    row[i].GetComponent<CarController>().playerControlled = false;
+                    row[i].Init();
+                    row[i].traffic = row[i].headlights = true;
+                }
+                Physics.SyncTransforms();
+                var beams = row.SelectMany(l => l.GetComponentsInChildren<Light>()).Where(l => l.name.StartsWith("HeadBeam")).ToArray();
+                var cam = Eye(960, 540, out var rt);
+                cam.transform.SetPositionAndRotation(node.transform.position + right * 3f + Vector3.up * 2.5f, Quaternion.LookRotation(dir + right * 0.3f));
+                cam.fieldOfView = main.fieldOfView;
+                main.transform.SetPositionAndRotation(node.transform.position + Vector3.up * 2f, Quaternion.LookRotation(dir));
+                dn.fixedHour = 22f;
+                dn.ApplyNow();
+                float Far(string name) { var px = Shoot(cam, rt, name); float sum = 0f; for (int y = 240; y < 340; y++) for (int x = 400; x < 800; x++) sum += px[y * 960 + x].grayscale; return sum / 40000f; }
+                foreach (var l in row) { l.shines = false; l.Refresh(0f); }
+                Check(beams.Length == 6 && beams.All(b => !b.enabled), "cars of the traffic that are not among the nearest only show lit lamps");
+                float without = Far("night_far_off.png");
+                foreach (var l in row) { l.shines = true; l.Refresh(0f); }
+                Check(beams.All(b => b.enabled && b.renderMode == LightRenderMode.ForcePixel), "the nearest light the road, per pixel too");
+                float with = Far("night_far_on.png");
+                foreach (var b in beams) b.renderMode = LightRenderMode.Auto;
+                float loose = Far("night_far_before.png");
+                foreach (var b in beams) b.renderMode = LightRenderMode.ForcePixel;
+                Check(Mathf.Abs(with - without) < 0.0005f && loose > without + 0.002f,
+                      $"houses across the avenue stay as dark as they were: {without:0.0000}, {with:0.0000} with the headlights (as they were: {loose:0.0000})");
+                foreach (var l in row) { l.traffic = l.shines = l.headlights = false; l.Refresh(0f); }
+
+                // which cars those are: the nearest two within 45 m, chosen anew each time
+                var agents = row.Select(l => l.gameObject.AddComponent<TrafficAgent>()).ToList();
+                cam.transform.position = row[2].transform.position;
+                dn.PickBeams(agents, cam);
+                bool back = !row[0].shines && row[1].shines && row[2].shines;
+                cam.transform.position = row[0].transform.position;
+                dn.PickBeams(agents, cam);
+                bool front = row[0].shines && row[1].shines && !row[2].shines;
+                cam.transform.position += dir * 200f;
+                dn.PickBeams(agents, cam);
+                Check(back && front && row.All(l => !l.shines), "the two cars nearest the camera light the road, and none from afar");
+                foreach (var a in agents) Object.DestroyImmediate(a);
+                foreach (var l in row) l.traffic = false;
                 cam.targetTexture = null;
                 Object.DestroyImmediate(cam.gameObject);
             }
