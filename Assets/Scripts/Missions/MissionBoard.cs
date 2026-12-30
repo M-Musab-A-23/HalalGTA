@@ -425,7 +425,7 @@ public class MissionBoard : MonoBehaviour
         StepIndex++;
         if (StepIndex >= Active.steps.Count) { Complete(); return; }
         Begin();
-        Say(step.spec.pickUp ? $"Aboard. {Now.spec.text}" : Now.spec.text, 5f);
+        Say(step.spec.pickUp ? $"Aboard. {Sentence(Now.spec.text)}" : Sentence(Now.spec.text), 5f);
     }
 
     void Complete()
@@ -596,6 +596,8 @@ public class MissionBoard : MonoBehaviour
     /// <summary>The time allowed for an urgent mission has run out.</summary>
     public bool Overdue => Active != null && Active.spec.urgent && ClockRunning && Elapsed > Allowance;
 
+    static string Sentence(string text) => string.IsNullOrEmpty(text) ? "" : char.ToUpperInvariant(text[0]) + text.Substring(1);
+
     public string Objective()
     {
         var step = Now;
@@ -611,8 +613,7 @@ public class MissionBoard : MonoBehaviour
             _ => "",
         };
         string time = Active.spec.urgent && ClockRunning ? (Elapsed <= Allowance ? $" - {JobBoard.Clock(Allowance - Elapsed)} left" : $" - {JobBoard.Clock(Elapsed - Allowance)} over") : "";
-        string text = step.spec.text.Length > 0 ? char.ToUpperInvariant(step.spec.text[0]) + step.spec.text.Substring(1) : "";
-        return text + extra + where + time;
+        return Sentence(step.spec.text) + extra + where + time;
     }
 
     /// <summary>The hint for E, when holding it would do something here.</summary>
