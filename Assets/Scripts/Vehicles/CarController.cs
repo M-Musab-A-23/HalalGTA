@@ -77,9 +77,15 @@ public class CarController : MonoBehaviour
 
     void FixedUpdate() => Step();
 
+    /// <summary>Seconds it has stood still with no driven wheel on the ground.</summary>
+    public float WithoutGrip { get; private set; }
+    static bool Grips(Axle a) => a.drive && (a.left && a.left.isGrounded || a.right && a.right.isGrounded);
+
     /// <summary>One physics step of drive input. Public so editor tests can step it.</summary>
     public void Step()
     {
+        bool grip = Grips(front) || Grips(rear);
+        WithoutGrip = grip || SpeedKmh > 2f ? 0f : WithoutGrip + Time.fixedDeltaTime;
         if (twoWheeler) Balance(Time.fixedDeltaTime);
         float t = throttle, b = brake;
         if (t < 0f && ForwardSpeed > 1f) { b = Mathf.Max(b, -t); t = 0f; }      // braking before reversing
