@@ -398,6 +398,66 @@ public static partial class PlayerTests
         Check(outOk == cases, $"overturned vehicles (each side, roof): got out of {outOk}/{cases}");
         Check(usable == cases, $"and can use them again: {usable}/{cases}");
         Check(back == cars.Length, $"driving off the map puts the vehicle back: {back}/{cars.Length}");
+        HungUp(driver, cars[0], data);
+    }
+
+    /// <summary>
+    /// The player's car nosing down the sides of the 7th Avenue cutting, as after leaving the road beside a
+    /// bridge. Wherever it comes to rest it drives away, or counts as hung up and can be set right.
+    /// </summary>
+    static void HungUp(PlayerDriver driver, CarController car, SliceRoadData data)
+    {
+        var p = driver.GetComponent<PlayerCharacter>();
+        var home = (car.transform.position, car.transform.rotation);
+        car.GetComponent<VehicleAccess>().right = VehicleAccess.Right.Owned;
+        int cases = 0, hung = 0, hinted = 0, good = 0;
+        foreach (var cut in data.cuts)
+            for (int i = 2; i + 5 < cut.xy.Length && cases < 48; i += 8)
+            {
+                if (cut.d[i / 2] < 4.5f) continue;
+                Vector3 a = new(cut.xy[i], 0f, cut.xy[i + 1]), along = new Vector3(cut.xy[i + 2], 0f, cut.xy[i + 3]) - a;
+                along.Normalize();
+                foreach (float side in new[] { 1f, -1f })
+                {
+                    Vector3 outward = Vector3.Cross(Vector3.up, along) * side;
+                    Vector3 at = a + outward * (cut.hw + data.cutEdge + 1.2f);
+                    float foot = data.CutDepth(at.x, at.z), top = data.CutDepth(at.x + outward.x * 3f, at.z + outward.z * 3f);
+                    if (foot < 3f || top > foot - 1.5f) continue;                       // (no slope there: the next carriageway)
+                    Vector3 ground = Ground(at);
+                    var box = car.GetComponent<BoxCollider>();
+                    var lean = Quaternion.LookRotation(-outward) * Quaternion.Euler(38f, 0f, 0f);
+                    if (Physics.OverlapBox(ground + Vector3.up * 2.25f + lean * box.center, box.size * 0.5f, lean, ~0, QueryTriggerInteraction.Ignore)
+                        .Any(c => c.attachedRigidbody != car.Body && !ExitSpot.IsGround(c))) continue;      // (a bridge or its wall is in the way)
+                    cases++;
+                    if (driver.Vehicle) ForceOut(driver);
+                    p.SetOnFoot(true);
+                    Place(car, ground + Vector3.up * 2f, -outward);                 // (clear of the ground: a wheel put into it is thrown out)
+                    car.transform.rotation = lean;
+                    car.Body.rotation = car.transform.rotation;
+                    driver.Take(car);
+                    car.brake = 1f;
+                    Run(new[] { car }, 3f);
+                    for (int k = 0; k < 14 && car.SpeedKmh > 1f; k++) Run(new[] { car }, 0.5f);          // until it has come to rest
+                    if (!ExitSpot.Helpless(car)) { good++; continue; }
+                    hung++;
+                    if (driver.Hint() != null) hinted++;
+                    driver.Ride();
+                    bool left = driver.TryExit();
+                    for (int k = 0; k < 10; k++) p.Step(Dt);
+                    bool entered = left ? driver.TryEnter() : driver.Vehicle;
+                    car.brake = 1f;
+                    Run(new[] { car }, 2f);
+                    bool stands = !ExitSpot.Helpless(car);
+                    if (entered && stands) good++;
+                    else log.AppendLine($"INFO    at {car.transform.position:F0}, {car.SpeedKmh:0} km/h: got out {left}, in {entered} ({driver.Message}), standing {stands}, leaning {Vector3.Angle(car.transform.up, Vector3.up):0} degrees");
+                }
+            }
+        if (driver.Vehicle) ForceOut(driver);
+        car.Body.linearVelocity = car.Body.angularVelocity = Vector3.zero;
+        car.transform.SetPositionAndRotation(home.Item1, home.Item2);
+        Physics.SyncTransforms();
+        Check(cases >= 10 && hung > 0 && hinted == hung, $"nosing down the side of the cutting: hung up in {hung} of {cases} places, and told how to get free in {hinted}");
+        Check(good == cases, $"and on its wheels again in {good}/{cases}");
     }
 
     // ------------------------------------------------------------------ traffic
