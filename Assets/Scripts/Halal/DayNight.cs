@@ -198,6 +198,7 @@ public class DayNight : MonoBehaviour
             for (int i = 0; i < pool.Count; i++) if (pool[i].enabled != (i < used)) pool[i].enabled = i < used;
             // traffic headlights: only when it turns dark or light (and now and then for cars that joined)
             bool dark = night > 0.55f;
+            if (Application.isPlaying && dark && spawner) PickBeams(spawner.spawned, cam);
             if (Application.isPlaying && (dark != headlightsOn || Time.unscaledTime >= nextHeadlights))
             {
                 headlightsOn = dark;
@@ -205,8 +206,37 @@ public class DayNight : MonoBehaviour
                 if (!spawner) spawner = FindAnyObjectByType<TrafficSpawner>();
                 if (spawner)
                     foreach (var a in spawner.spawned)
-                        if (a && a.TryGetComponent<VehicleLights>(out var vl)) vl.headlights = dark;
+                        if (a && a.TryGetComponent<VehicleLights>(out var vl)) { vl.traffic = true; vl.headlights = dark; }
             }
+        }
+    }
+
+    [Tooltip("Cars of the traffic whose headlights throw light on the road: the nearest ones, within so many metres.")]
+    public int beamCars = 2;
+    public float beamsWithin = 45f;
+    readonly List<VehicleLights> shining = new();
+
+    /// <summary>Lets the nearest few cars of the traffic light the road (public for tests).</summary>
+    public void PickBeams(List<TrafficAgent> cars, Camera cam)
+    {
+        foreach (var l in shining) if (l) l.shines = false;
+        shining.Clear();
+        if (!cam) return;
+        Vector3 eye = cam.transform.position;
+        for (int k = 0; k < beamCars; k++)
+        {
+            VehicleLights best = null;
+            float bestAway = beamsWithin * beamsWithin;
+            foreach (var a in cars)
+            {
+                if (!a) continue;
+                float away = (a.transform.position - eye).sqrMagnitude;
+                if (away >= bestAway || !a.TryGetComponent<VehicleLights>(out var l) || l.shines) continue;
+                best = l; bestAway = away;
+            }
+            if (!best) break;
+            best.traffic = best.shines = true;
+            shining.Add(best);
         }
     }
 
