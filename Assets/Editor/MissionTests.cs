@@ -148,6 +148,7 @@ public static partial class HalalTests
         Walk(d, r.steps[0].stop.point);
         mb.Tick(0.1f, false);
         Check(mb.StepIndex == 1 && mb.PersonShown && mb.HelpHint() != null, $"there on foot: \"{mb.HelpHint()}\"");
+        Check(mb.Message == "Help them out of the broken-down car", $"said as a sentence: \"{mb.Message}\"");
         Run(mb, 4f, false);
         Check(mb.StepIndex == 1 && mb.Progress == 0f, "nothing happens without holding E");
         Run(mb, 1.5f, true);
