@@ -65,10 +65,10 @@ public static class ExitSpot
 
     /// <summary>
     /// Hung up: at rest and leaning more than any road does, as when it has slid down the side of the 7th
-    /// Avenue cutting and stands on its nose at the foot of it; or resting on its belly with no driven wheel on
-    /// the ground. It can seldom drive out of that by itself.
+    /// Avenue cutting and stands on its nose at the foot of it; or it does not move however the driver tries
+    /// (its bumper on the slope and no weight on the driven wheels).
     /// </summary>
-    public static bool HungUp(CarController car) => car.SpeedKmh < 2f && (car.transform.up.y < 0.92f || car.WithoutGrip > 1f);
+    public static bool HungUp(CarController car) => car.SpeedKmh < 2f && (car.transform.up.y < 0.92f || car.Struggling > 2.5f);
 
     /// <summary>It needs setting back on its wheels.</summary>
     public static bool Helpless(CarController car) => Overturned(car) || HungUp(car);
