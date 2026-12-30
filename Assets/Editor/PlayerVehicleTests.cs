@@ -401,81 +401,102 @@ public static partial class PlayerTests
         HungUp(driver, cars[0], data);
     }
 
+    /// <summary>Whether it can move more than 2 m, backwards or forwards, with some steering: room enough to turn away.</summary>
+    static bool DrivesAway(CarController car, out string how)
+    {
+        Vector3 from = car.transform.position;
+        float gone = 0f;
+        car.brake = 0f;
+        foreach (var (throttle, steer) in new[] { (-1f, 0f), (-1f, 1f), (1f, -1f), (1f, 0f) })
+        {
+            if (gone > 2f) break;
+            car.throttle = throttle; car.steer = steer;
+            for (int k = 0; k < 8 && gone <= 2f; k++) { Run(new[] { car }, 0.5f); gone = Vector3.Distance(from, car.transform.position); }
+        }
+        car.throttle = car.steer = 0f;
+        how = $"at {from:F0}, leaning {Vector3.Angle(car.transform.up, Vector3.up):0} degrees, moved {gone:0.0} m";
+        return gone > 2f;
+    }
+
     /// <summary>
-    /// The player's car nosing down the sides of the 7th Avenue cutting, as after leaving the road beside a
-    /// bridge. Wherever it comes to rest it drives away, or counts as hung up and can be set right.
+    /// The player's car in trouble at the sides of the 7th Avenue cutting: nosing down them, as after leaving
+    /// the road beside a bridge, and running into the foot of them from the road. Wherever it comes to rest it
+    /// drives away, or the player is told how to free it, and that works.
     /// </summary>
     static void HungUp(PlayerDriver driver, CarController car, SliceRoadData data)
     {
         var p = driver.GetComponent<PlayerCharacter>();
+        var box = car.GetComponent<BoxCollider>();
         var home = (car.transform.position, car.transform.rotation);
         car.GetComponent<VehicleAccess>().right = VehicleAccess.Right.Owned;
-        int cases = 0, hung = 0, hinted = 0, good = 0;
-        foreach (var cut in data.cuts)
-            for (int i = 2; i + 5 < cut.xy.Length && cases < 48; i += 8)
-            {
-                if (cut.d[i / 2] < 4.5f) continue;
-                Vector3 a = new(cut.xy[i], 0f, cut.xy[i + 1]), along = new Vector3(cut.xy[i + 2], 0f, cut.xy[i + 3]) - a;
-                along.Normalize();
-                foreach (float side in new[] { 1f, -1f })
+        foreach (bool down in new[] { true, false })
+        {
+            int cases = 0, stuck = 0, told = 0, good = 0;
+            foreach (var cut in data.cuts)
+                for (int i = 2; i + 5 < cut.xy.Length && cases < 90; i += 4)
                 {
-                    Vector3 outward = Vector3.Cross(Vector3.up, along) * side;
-                    Vector3 at = a + outward * (cut.hw + data.cutEdge + 1.2f);
-                    float foot = data.CutDepth(at.x, at.z), top = data.CutDepth(at.x + outward.x * 3f, at.z + outward.z * 3f);
-                    if (foot < 3f || top > foot - 1.5f) continue;                       // (no slope there: the next carriageway)
-                    Vector3 ground = Ground(at);
-                    var box = car.GetComponent<BoxCollider>();
-                    var lean = Quaternion.LookRotation(-outward) * Quaternion.Euler(38f, 0f, 0f);
-                    if (Physics.OverlapBox(ground + Vector3.up * 2.25f + lean * box.center, box.size * 0.5f, lean, ~0, QueryTriggerInteraction.Ignore)
-                        .Any(c => c.attachedRigidbody != car.Body && !ExitSpot.IsGround(c))) continue;      // (a bridge or its wall is in the way)
-                    cases++;
-                    if (driver.Vehicle) ForceOut(driver);
-                    p.SetOnFoot(true);
-                    Place(car, ground + Vector3.up * 2f, -outward);                 // (clear of the ground: a wheel put into it is thrown out)
-                    driver.Take(car);
-                    car.transform.rotation = lean;
-                    car.Body.rotation = car.transform.rotation;
-                    car.brake = 1f;
-                    Run(new[] { car }, 0.02f);
-                    if (car.SpeedKmh > 100f) { cases--; continue; }                     // (put into the edge of a bridge deck and thrown out)
-                    Run(new[] { car }, 3f);
-                    for (int k = 0; k < 14 && car.SpeedKmh > 1f; k++) Run(new[] { car }, 0.5f);          // until it has come to rest
-                    if (!ExitSpot.Helpless(car))
+                    if (cut.d[i / 2] < 4.5f) continue;
+                    Vector3 a = new(cut.xy[i], 0f, cut.xy[i + 1]), along = new Vector3(cut.xy[i + 2], 0f, cut.xy[i + 3]) - a;
+                    along.Normalize();
+                    foreach (float side in new[] { 1f, -1f })
                     {
-                        // not hung up: then it must drive away, backwards or forwards, with some steering
-                        Vector3 from = car.transform.position;
-                        float gone = 0f;
-                        car.brake = 0f;
-                        foreach (var (throttle, steer) in new[] { (-1f, 0f), (-1f, 1f), (1f, -1f), (1f, 0f) })
+                        Vector3 outward = Vector3.Cross(Vector3.up, along) * side;
+                        Vector3 foot = a + outward * (cut.hw + data.cutEdge + 1.2f);
+                        float low = data.CutDepth(foot.x, foot.z), high = data.CutDepth(foot.x + outward.x * 3f, foot.z + outward.z * 3f);
+                        if (low < 3f || high > low - 1.5f) continue;                      // (no slope there: the next carriageway)
+                        if (driver.Vehicle) ForceOut(driver);
+                        p.SetOnFoot(true);
+                        // down the slope: in the air above it, pitched like it. Up it: on the road, 30 km/h straight at it
+                        float road = SliceGeo.RoadSurfaceY(a.x, a.z, true);
+                        Vector3 ground = new(a.x, road, a.z);
+                        if (down)                                                         // (from below the bridges)
                         {
-                            if (gone > 2f) break;
-                            car.throttle = throttle; car.steer = steer;
-                            for (int k = 0; k < 8 && gone <= 2f; k++) { Run(new[] { car }, 0.5f); gone = Vector3.Distance(from, car.transform.position); }
+                            var under = Physics.RaycastAll(new Vector3(foot.x, road + 4.2f, foot.z), Vector3.down, 8f, ~0, QueryTriggerInteraction.Ignore).Where(h => ExitSpot.IsGround(h.collider)).ToArray();
+                            if (under.Length == 0) continue;
+                            ground = under.OrderByDescending(h => h.point.y).First().point;
                         }
-                        car.throttle = car.steer = 0f;
-                        if (gone > 2f) good++;
-                        else log.AppendLine($"INFO    stuck at {from:F0}, leaning {Vector3.Angle(car.transform.up, Vector3.up):0} degrees, moved {gone:0.0} m; wheels down {car.front.left.isGrounded} {car.front.right.isGrounded} {car.rear.left.isGrounded} {car.rear.right.isGrounded}");
-                        continue;
+                        Vector3 way = down ? -outward : outward;
+                        var turn = Quaternion.LookRotation(way) * Quaternion.Euler(down ? 38f : 0f, 0f, 0f);
+                        float up = down ? 2.25f : 0.35f;
+                        if (Physics.OverlapBox(ground + Vector3.up * up + turn * box.center, box.size * 0.5f, turn, ~0, QueryTriggerInteraction.Ignore)
+                            .Any(c => c.attachedRigidbody != car.Body && !ExitSpot.IsGround(c))) continue;      // (a bridge or its wall is in the way)
+                        cases++;
+                        Place(car, ground + Vector3.up * (up - 0.25f), way);
+                        driver.Take(car);
+                        car.transform.rotation = turn;
+                        car.Body.rotation = turn;
+                        car.brake = 1f;
+                        Run(new[] { car }, 0.02f);
+                        if (car.SpeedKmh > 100f) { cases--; continue; }                   // (put into the edge of a bridge deck and thrown out)
+                        if (!down) { car.brake = 0f; car.throttle = 1f; car.Body.linearVelocity = way * 30f / 3.6f; }
+                        Run(new[] { car }, 3f);
+                        car.throttle = 0f; car.brake = 1f;
+                        for (int k = 0; k < 14 && car.SpeedKmh > 1f; k++) Run(new[] { car }, 0.5f);          // until it has come to rest
+                        string how = null;
+                        if (!ExitSpot.Helpless(car) && DrivesAway(car, out how)) { good++; continue; }
+                        stuck++;
+                        if (driver.Hint() != null) told++;
+                        driver.Ride();
+                        bool left = driver.TryExit();
+                        for (int k = 0; k < 10; k++) p.Step(Dt);
+                        bool entered = left ? driver.TryEnter() : driver.Vehicle;
+                        car.brake = 0f;                                                   // (nobody holds the brake: it must not roll off again)
+                        Run(new[] { car }, 2f);
+                        float lean = Vector3.Angle(car.transform.up, Vector3.up);
+                        Vector3 set = car.transform.position;
+                        bool drives = DrivesAway(car, out string after);
+                        if (entered && drives && lean < 12f) good++;
+                        else log.AppendLine($"INFO    stuck {how}: got out {left}, in {entered} ({driver.Message}), set down at {set:F1} leaning {lean:0}, then {after}");
                     }
-                    hung++;
-                    if (driver.Hint() != null) hinted++;
-                    driver.Ride();
-                    bool left = driver.TryExit();
-                    for (int k = 0; k < 10; k++) p.Step(Dt);
-                    bool entered = left ? driver.TryEnter() : driver.Vehicle;
-                    car.brake = 1f;
-                    Run(new[] { car }, 2f);
-                    bool stands = !ExitSpot.Helpless(car);
-                    if (entered && stands) good++;
-                    else log.AppendLine($"INFO    at {car.transform.position:F0}, {car.SpeedKmh:0} km/h: got out {left}, in {entered} ({driver.Message}), standing {stands}, leaning {Vector3.Angle(car.transform.up, Vector3.up):0} degrees");
                 }
-            }
+            string what = down ? "nosing down the side of the cutting" : "running into the foot of it at 30 km/h";
+            Check(cases >= 10 && told == stuck && (stuck > 0 || !down), $"{what}: stuck in {stuck} of {cases} places, and told how to get free in {told}");
+            Check(good == cases, $"it drives away, at once or after being freed, in {good}/{cases}");
+        }
         if (driver.Vehicle) ForceOut(driver);
         car.Body.linearVelocity = car.Body.angularVelocity = Vector3.zero;
         car.transform.SetPositionAndRotation(home.Item1, home.Item2);
         Physics.SyncTransforms();
-        Check(cases >= 10 && hung > 0 && hinted == hung, $"nosing down the side of the cutting: hung up in {hung} of {cases} places, and told how to get free in {hinted}");
-        Check(good == cases, $"it drives away, or is on its wheels again, in {good}/{cases}");
     }
 
     // ------------------------------------------------------------------ traffic
