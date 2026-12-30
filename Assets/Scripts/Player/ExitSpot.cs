@@ -63,6 +63,22 @@ public static class ExitSpot
     /// <summary>Lying on its side or roof, or leaning too far to drive off.</summary>
     public static bool Overturned(CarController car) => car.transform.up.y < 0.6f;
 
+    /// <summary>
+    /// Hung up: at rest at a steep angle with half its wheels or more in the air, as when it has slid down
+    /// the side of the 7th Avenue cutting nose first. It cannot drive out of that by itself.
+    /// </summary>
+    public static bool HungUp(CarController car)
+    {
+        if (car.transform.up.y > 0.95f || car.SpeedKmh > 2f) return false;
+        int wheels = 0, down = 0;
+        void Count(WheelCollider w) { if (!w) return; wheels++; if (w.isGrounded) down++; }
+        Count(car.front.left); Count(car.front.right); Count(car.rear.left); Count(car.rear.right);
+        return wheels > 0 && down * 2 <= wheels;
+    }
+
+    /// <summary>It needs setting back on its wheels.</summary>
+    public static bool Helpless(CarController car) => Overturned(car) || HungUp(car);
+
     /// <summary>Height of the ground the vehicle stands or lies on.</summary>
     static float Level(CarController car)
     {
