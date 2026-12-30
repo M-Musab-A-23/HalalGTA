@@ -62,7 +62,7 @@ public class PlayerDriver : MonoBehaviour
     {
         if (!Vehicle) return;
         var t = Vehicle.transform;
-        bool standing = !ExitSpot.Overturned(Vehicle) && (Vehicle.front.left && Vehicle.front.left.isGrounded || Vehicle.rear.left && Vehicle.rear.left.isGrounded);
+        bool standing = !ExitSpot.Helpless(Vehicle) && (Vehicle.front.left && Vehicle.front.left.isGrounded || Vehicle.rear.left && Vehicle.rear.left.isGrounded);
         if (standing && (safeTimer += Time.fixedDeltaTime) > 1f)
         {
             safeTimer = 0f;
@@ -82,7 +82,7 @@ public class PlayerDriver : MonoBehaviour
         Physics.SyncTransforms();
     }
 
-    /// <summary>Sets an overturned vehicle back on its wheels, in place or as near as there is room.</summary>
+    /// <summary>Sets an overturned or hung-up vehicle back on its wheels, in place or on the nearest level ground with room.</summary>
     static void SetUpright(CarController car)
     {
         var box = car.GetComponent<BoxCollider>();
@@ -92,9 +92,10 @@ public class PlayerDriver : MonoBehaviour
         var turn = fwd.sqrMagnitude > 0.01f ? Quaternion.LookRotation(fwd) : Quaternion.identity;
         Bounds b = box.bounds;
         Vector3 at = new Vector3(b.center.x, b.min.y + 0.3f, b.center.z) - turn * new Vector3(box.center.x, 0f, box.center.z), best = at;
-        for (int k = 0; k < 17; k++)
+        for (int k = 0; k < 1 + 8 * Rings.Length; k++)
         {
-            Vector3 tryAt = at + (k == 0 ? Vector3.zero : Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * (k <= 8 ? 1f : 2f));
+            Vector3 tryAt = at + (k == 0 ? Vector3.zero : Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * Rings[(k - 1) / 8]);
+            if (!Level(car, box, turn, b.max.y + 0.5f, ref tryAt)) continue;
             int n = Physics.OverlapBoxNonAlloc(tryAt + turn * box.center + Vector3.up * 0.1f, box.size * 0.5f, near, turn, ~0, QueryTriggerInteraction.Ignore);
             bool free = true;
             for (int i = 0; i < n && free; i++)
@@ -106,6 +107,31 @@ public class PlayerDriver : MonoBehaviour
         Put(car, best, turn);
     }
 
+    static readonly float[] Rings = { 1f, 2f, 3.5f, 5f, 7f };
+    static readonly RaycastHit[] under = new RaycastHit[16];
+
+    /// <summary>Whether the ground under the whole vehicle is nearly level there; puts the place just above it.</summary>
+    static bool Level(CarController car, BoxCollider box, Quaternion turn, float from, ref Vector3 at)
+    {
+        float low = float.MaxValue, high = float.MinValue;
+        for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2)
+            {
+                Vector3 p = at + turn * new Vector3(box.center.x + box.size.x * 0.5f * x, 0f, box.center.z + box.size.z * 0.5f * z);
+                p.y = from;
+                int n = Physics.RaycastNonAlloc(p, Vector3.down, under, 12f, ~0, QueryTriggerInteraction.Ignore);
+                float y = float.MinValue;
+                for (int i = 0; i < n; i++)
+                    if (ExitSpot.IsGround(under[i].collider) && under[i].point.y > y) y = under[i].point.y;
+                if (y == float.MinValue) return false;
+                low = Mathf.Min(low, y);
+                high = Mathf.Max(high, y);
+            }
+        if (high - low > 0.2f * Mathf.Max(box.size.z, 2f)) return false;
+        at.y = high + 0.25f;
+        return true;
+    }
+
     /// <summary>Keeps the hidden player at the vehicle, so everything that asks where the player is gets the right answer.</summary>
     public void Ride()
     {
@@ -115,7 +141,7 @@ public class PlayerDriver : MonoBehaviour
     void Look()
     {
         offered = Vehicle ? null : Nearest();
-        offerText = offered ? VehicleAccess.Allowed(offered, out string why) ? (ExitSpot.Overturned(offered) ? $"{GameKeys.Name(GameKeys.Act.Enter)}: set it back on its wheels and get in ({offered.displayName})" : $"{GameKeys.Name(GameKeys.Act.Enter)}: get in ({offered.displayName})") : why : null;
+        offerText = offered ? VehicleAccess.Allowed(offered, out string why) ? (ExitSpot.Helpless(offered) ? $"{GameKeys.Name(GameKeys.Act.Enter)}: set it back on its wheels and get in ({offered.displayName})" : $"{GameKeys.Name(GameKeys.Act.Enter)}: get in ({offered.displayName})") : why : null;
     }
 
     void Say(string text)
@@ -169,7 +195,7 @@ public class PlayerDriver : MonoBehaviour
     public void Take(CarController car)
     {
         if (Vehicle) Leave();
-        if (ExitSpot.Overturned(car) && !car.GetComponent<TrafficAgent>()) SetUpright(car);
+        if (ExitSpot.Helpless(car) && !car.GetComponent<TrafficAgent>()) SetUpright(car);
         Vehicle = car;
         safe = saferStill = car.transform.position;
         safeTurn = saferTurn = car.transform.rotation;
@@ -189,7 +215,13 @@ public class PlayerDriver : MonoBehaviour
     {
         if (!Vehicle) return false;
         if (Vehicle.SpeedKmh > 5f) { Say("Stop first"); return false; }
-        if (!ExitSpot.Find(Vehicle, out Vector3 feet)) { Say("No safe place to get out here"); return false; }
+        if (!ExitSpot.Find(Vehicle, out Vector3 feet))
+        {
+            if (!ExitSpot.Helpless(Vehicle)) { Say("No safe place to get out here"); return false; }
+            SetUpright(Vehicle);                           // never stuck in a vehicle that can neither move nor be left
+            Say("No room to get out here: the vehicle is back on its wheels");
+            return false;
+        }
         var car = Vehicle;
         Leave();
         Player.SetOnFoot(true);
@@ -238,7 +270,7 @@ public class PlayerDriver : MonoBehaviour
     public string Hint()
     {
         if (!Vehicle) return offerText;
-        return ExitSpot.Overturned(Vehicle) ? $"{K(GameKeys.Act.Enter)}: get out, then {K(GameKeys.Act.Enter)} again to set it upright" : null;
+        return ExitSpot.Helpless(Vehicle) ? $"{K(GameKeys.Act.Enter)}: get out, then {K(GameKeys.Act.Enter)} again to set it upright" : null;
     }
 
     /// <summary>The lamps, the handbrake and (in the ambulance) the siren, and whether each is on.</summary>
