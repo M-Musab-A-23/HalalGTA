@@ -146,7 +146,11 @@ public class VehicleLights : MonoBehaviour
         SetEmission(white, WarmWhite, headlights ? 3.5f : reversing ? 1.5f : 0f);
         SetEmission(red, BrakeRed, braking ? 4f : headlights ? 1.2f : 0f);
         bool near = car.playerControlled || (traffic ? shines : Camera.main && (Camera.main.transform.position - transform.position).sqrMagnitude < 70f * 70f);
-        foreach (var b in beams) b.enabled = headlights && near;
+        foreach (var b in beams)
+        {
+            b.enabled = headlights && near;
+            b.intensity = traffic ? beamIntensity * 0.5f : beamIntensity;       // (a car close behind would bleach the player's)
+        }
         bool left = blinkOn && (indicator == Indicator.Left || indicator == Indicator.Hazard);
         bool right = blinkOn && (indicator == Indicator.Right || indicator == Indicator.Hazard);
         LeftLit = left; RightLit = right;
