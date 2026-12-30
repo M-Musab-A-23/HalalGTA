@@ -20,6 +20,12 @@ public class VehicleLights : MonoBehaviour
     [Tooltip("Brightness of each headlight, its width and how far down it points (degrees).")]
     public float beamIntensity = 3.4f, beamAngle = 58f, beamDown = 10.5f;
 
+    /// <summary>
+    /// Set by DayNight for the cars of the traffic: of these only the few nearest the camera throw light on the
+    /// road (Shines), the others just show lit lamps. Forty cars with two beams each would be too much to draw.
+    /// </summary>
+    [System.NonSerialized] public bool traffic, shines;
+
     CarController car;
     readonly List<Material> white = new List<Material>(), red = new List<Material>(), amber = new List<Material>();
     static readonly int Side = Shader.PropertyToID("_Side"), Lit = Shader.PropertyToID("_Lit"), Emission = Shader.PropertyToID("_EmissionColor");
@@ -105,6 +111,10 @@ public class VehicleLights : MonoBehaviour
         foreach (var b in beams)
         {
             b.spotAngle = beamAngle;
+            // The street lamps take the few lights that are drawn per pixel. Without this the beams fall back to
+            // vertex lighting: a road of long triangles does not show that at all, and it knows no cone, so
+            // whole trees and houses beside and behind the car would light up.
+            b.renderMode = LightRenderMode.ForcePixel;
             b.transform.localRotation = Quaternion.Euler(beamDown, 0f, 0f);
         }
         blinkers = new[]
@@ -135,16 +145,8 @@ public class VehicleLights : MonoBehaviour
         bool braking = car.IsBraking, reversing = car.IsReversing;
         SetEmission(white, WarmWhite, headlights ? 3.5f : reversing ? 1.5f : 0f);
         SetEmission(red, BrakeRed, braking ? 4f : headlights ? 1.2f : 0f);
-        // real light from the beams only for the player's car and cars near the camera (40 cars x 2 spots is too much)
-        bool near = car.playerControlled || (Camera.main && (Camera.main.transform.position - transform.position).sqrMagnitude < 70f * 70f);
-        // The street lamps take the few lights that are drawn per pixel; without this the player's own beams fall
-        // back to vertex lighting, which a road of long triangles does not show at all.
-        var mode = car.playerControlled ? LightRenderMode.ForcePixel : LightRenderMode.Auto;
-        foreach (var b in beams)
-        {
-            b.enabled = headlights && near;
-            if (b.renderMode != mode) b.renderMode = mode;
-        }
+        bool near = car.playerControlled || (traffic ? shines : Camera.main && (Camera.main.transform.position - transform.position).sqrMagnitude < 70f * 70f);
+        foreach (var b in beams) b.enabled = headlights && near;
         bool left = blinkOn && (indicator == Indicator.Left || indicator == Indicator.Hazard);
         bool right = blinkOn && (indicator == Indicator.Right || indicator == Indicator.Hazard);
         LeftLit = left; RightLit = right;
