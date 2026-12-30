@@ -40,7 +40,7 @@ HalalGTA takes everything players love about classic open-world games (free roam
 | P pray | L headlights, Q/E indicators, X hazards |  |
 | E (hold) help or pick up in a mission | B horn, H siren on an ambulance run |  |
 
-The arrow keys walk and drive too. All keys except Esc and the arrows can be changed on the **Controls** page of the menu; the hints on screen show the keys you chose. J away from a pickup tells you how far it is. In a vehicle that lies on its side or hangs on a slope with its wheels in the air, F gets you out and F again sets it upright.
+The arrow keys walk and drive too. All keys except Esc and the arrows can be changed on the **Controls** page of the menu; the hints on screen show the keys you chose. J away from a pickup tells you how far it is. In a vehicle that lies on its side or is stuck on a slope, F gets you out and F again sets it upright on even ground.
 
 ## Settings
 
