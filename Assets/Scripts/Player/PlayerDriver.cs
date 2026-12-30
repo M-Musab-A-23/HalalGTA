@@ -91,45 +91,58 @@ public class PlayerDriver : MonoBehaviour
         fwd.y = 0f;
         var turn = fwd.sqrMagnitude > 0.01f ? Quaternion.LookRotation(fwd) : Quaternion.identity;
         Bounds b = box.bounds;
-        Vector3 at = new Vector3(b.center.x, b.min.y + 0.3f, b.center.z) - turn * new Vector3(box.center.x, 0f, box.center.z), best = at;
-        for (int k = 0; k < 1 + 8 * Rings.Length; k++)
+        Vector3 middle = new Vector3(b.center.x, b.min.y + 0.3f, b.center.z), flat = new Vector3(box.center.x, 0f, box.center.z);
+        Vector3 best = middle - turn * flat;
+        var bestTurn = turn;
+        float least = float.MaxValue;
+        bool stuck = !ExitSpot.Overturned(car);            // on its wheels, but not able to move: it needs another place
+        // as it faces if there is even ground for that, else across (along the road at the foot of a slope)
+        for (int k = 0; k < 2 * (1 + 8 * Rings.Length) && least > Even; k++)
         {
-            Vector3 tryAt = at + (k == 0 ? Vector3.zero : Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward * Rings[(k - 1) / 8]);
-            if (!Level(car, box, turn, b.max.y + 0.5f, ref tryAt)) continue;
-            int n = Physics.OverlapBoxNonAlloc(tryAt + turn * box.center + Vector3.up * 0.1f, box.size * 0.5f, near, turn, ~0, QueryTriggerInteraction.Ignore);
+            int j = k % (1 + 8 * Rings.Length);
+            var way = k == j ? turn : turn * Quaternion.Euler(0f, 90f, 0f);
+            Vector3 tryAt = middle - way * flat + (j == 0 ? Vector3.zero : Quaternion.Euler(0f, j * 45f, 0f) * Vector3.forward * Rings[(j - 1) / 8]);
+            float slope = Slope(box, way, b.max.y + 0.5f, ref tryAt);
+            if (slope >= least || tryAt.y > b.min.y + 1.2f || (stuck && (tryAt - car.transform.position).sqrMagnitude < 4f)) continue;
+            int n = Physics.OverlapBoxNonAlloc(tryAt + way * box.center + Vector3.up * 0.1f, box.size * 0.5f, near, way, ~0, QueryTriggerInteraction.Ignore);
             bool free = true;
             for (int i = 0; i < n && free; i++)
                 free = near[i].attachedRigidbody == car.Body || near[i] is CharacterController || ExitSpot.IsGround(near[i]);
             if (!free) continue;
-            best = tryAt;
-            break;
+            (best, bestTurn) = (tryAt, way);
+            least = Mathf.Max(slope, Even);                // the first place as even as a road will do, else the evenest
         }
-        Put(car, best, turn);
+        Put(car, best, bestTurn);
+        car.held = true;                                   // it must not roll off again at once
     }
 
     static readonly float[] Rings = { 1f, 2f, 3.5f, 5f, 7f };
     static readonly RaycastHit[] under = new RaycastHit[16];
 
-    /// <summary>Whether the ground under the whole vehicle is nearly level there; puts the place just above it.</summary>
-    static bool Level(CarController car, BoxCollider box, Quaternion turn, float from, ref Vector3 at)
+    const float Even = 0.09f;
+
+    /// <summary>
+    /// How steep the ground is under the vehicle and a little round it (rise over length; no ground: endless).
+    /// Puts the place just above it.
+    /// </summary>
+    static float Slope(BoxCollider box, Quaternion turn, float from, ref Vector3 at)
     {
         float low = float.MaxValue, high = float.MinValue;
-        for (int x = -1; x <= 1; x += 2)
-            for (int z = -1; z <= 1; z += 2)
+        for (int x = -1; x <= 1; x++)
+            for (int z = -2; z <= 2; z++)                   // (the middle too: a mound there would lift it off its wheels)
             {
-                Vector3 p = at + turn * new Vector3(box.center.x + box.size.x * 0.5f * x, 0f, box.center.z + box.size.z * 0.5f * z);
+                Vector3 p = at + turn * new Vector3(box.center.x + (box.size.x * 0.5f + 0.3f) * x, 0f, box.center.z + (box.size.z * 0.5f + 0.6f) * z * 0.5f);
                 p.y = from;
                 int n = Physics.RaycastNonAlloc(p, Vector3.down, under, 12f, ~0, QueryTriggerInteraction.Ignore);
                 float y = float.MinValue;
                 for (int i = 0; i < n; i++)
                     if (ExitSpot.IsGround(under[i].collider) && under[i].point.y > y) y = under[i].point.y;
-                if (y == float.MinValue) return false;
+                if (y == float.MinValue) return float.MaxValue;
                 low = Mathf.Min(low, y);
                 high = Mathf.Max(high, y);
             }
-        if (high - low > 0.2f * Mathf.Max(box.size.z, 2f)) return false;
         at.y = high + 0.25f;
-        return true;
+        return (high - low) / (box.size.z + 1.2f);
     }
 
     /// <summary>Keeps the hidden player at the vehicle, so everything that asks where the player is gets the right answer.</summary>
@@ -270,7 +283,7 @@ public class PlayerDriver : MonoBehaviour
     public string Hint()
     {
         if (!Vehicle) return offerText;
-        return ExitSpot.Helpless(Vehicle) ? $"{K(GameKeys.Act.Enter)}: get out, then {K(GameKeys.Act.Enter)} again to set it upright" : null;
+        return ExitSpot.Helpless(Vehicle) ? $"{K(GameKeys.Act.Enter)}: get out, then {K(GameKeys.Act.Enter)} again to {(ExitSpot.Overturned(Vehicle) ? "set it upright" : "free it")}" : null;
     }
 
     /// <summary>The lamps, the handbrake and (in the ambulance) the siren, and whether each is on.</summary>
