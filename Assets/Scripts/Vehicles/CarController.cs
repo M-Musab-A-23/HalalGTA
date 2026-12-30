@@ -77,17 +77,21 @@ public class CarController : MonoBehaviour
 
     void FixedUpdate() => Step();
 
-    /// <summary>Seconds it has stood still with no driven wheel on the ground.</summary>
-    public float WithoutGrip { get; private set; }
-    static bool Grips(Axle a) => a.drive && (a.left && a.left.isGrounded || a.right && a.right.isGrounded);
+    /// <summary>The brakes stay on until the driver drives off (set when the vehicle has been put back on its wheels).</summary>
+    [System.NonSerialized] public bool held;
+
+    /// <summary>Seconds the driver has asked it to move, forwards or back, since it last did.</summary>
+    public float Struggling { get; private set; }
 
     /// <summary>One physics step of drive input. Public so editor tests can step it.</summary>
     public void Step()
     {
-        bool grip = Grips(front) || Grips(rear);
-        WithoutGrip = grip || SpeedKmh > 2f ? 0f : WithoutGrip + Time.fixedDeltaTime;
+        if (SpeedKmh > 8f) Struggling = 0f;
+        else if (SpeedKmh < 2f && Mathf.Abs(throttle) > 0.5f && brake < 0.1f && handbrake < 0.1f) Struggling += Time.fixedDeltaTime;
         if (twoWheeler) Balance(Time.fixedDeltaTime);
         float t = throttle, b = brake;
+        if (Mathf.Abs(t) > 0.05f) held = false;
+        if (held) b = 1f;
         if (t < 0f && ForwardSpeed > 1f) { b = Mathf.Max(b, -t); t = 0f; }      // braking before reversing
         if (t > 0f && ForwardSpeed < -1f) { b = Mathf.Max(b, t); t = 0f; }
         float limiter = Mathf.Clamp01(1f - SpeedKmh / topSpeedKmh);
@@ -126,12 +130,14 @@ public class CarController : MonoBehaviour
 
     void Apply(Axle a, float t, float b, float angle)
     {
+        // With its nose on a bank the wheels that drive hang in the air: then all four help until it is free
+        bool all = Struggling > 0.7f;
         int driven = (front.drive ? 2 : 0) + (rear.drive ? 2 : 0);
         foreach (var w in new[] { a.left, a.right })
         {
             if (!w) continue;
             if (a.steer) w.steerAngle = angle;
-            w.motorTorque = a.drive && driven > 0 ? t * motorTorque * 2f / driven : 0f;
+            w.motorTorque = (a.drive || all) && driven > 0 ? t * motorTorque * 2f / driven : 0f;
             w.brakeTorque = b * brakeTorque;
         }
         AntiRoll(a.left, a.right);
